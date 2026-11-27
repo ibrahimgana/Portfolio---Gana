@@ -208,14 +208,15 @@
 
   /* ══════════════════════════════════════════════════
      NOTES — MINDLINES SUBSTACK INTEGRATION
-     substack-articles.js is refreshed automatically by
-     the scheduled GitHub Action (.github/workflows/
-     sync-substack.yml). The Notes page shows the
-     earliest 2026 LifeNotes post and every Mindlines
-     article published after it.
+     substack-articles.js is the bundled fallback snapshot.
+     The password-protected "Refresh Notes" button updates
+     the stored snapshot, and /api/notes provides the latest
+     articles. The Notes page shows the earliest 2026
+     LifeNotes post and every Mindlines article after it.
      ══════════════════════════════════════════════════ */
   const SUBSTACK_FEED_URL = 'https://mindlines.substack.com/feed';
-  const SUBSTACK_ARTICLES = Array.isArray(window.SUBSTACK_ARTICLES) ? window.SUBSTACK_ARTICLES : [];
+  let SUBSTACK_ARTICLES = Array.isArray(window.SUBSTACK_ARTICLES) ? window.SUBSTACK_ARTICLES : [];
+  let notesSnapshotGeneration = 0;
   const SUBSTACK_START_FALLBACK = '2026-01-11T00:00:00.000Z';
   const SUBSTACK_ANCHOR_PATTERN = /^lifenote\b/i;
   if (!SUBSTACK_ARTICLES.length) {
@@ -1045,26 +1046,46 @@
     `;
   }
 
-  function renderNotesIndex() {
+  function notesListHTML() {
     const notes = visibleNotes();
+    return notes.length ? notes.map(note => `
+      <article class="note-item">
+        <button class="note-open" type="button" onclick="openNote('${escapeHtml(note.slug)}')" aria-label="Read ${escapeHtml(note.title)}">
+          <span class="note-meta">${escapeHtml(note.meta)}</span>
+          <span class="note-title">${escapeHtml(note.title)}</span>
+          ${note.desc ? `<span class="note-desc">${escapeHtml(note.desc)}</span>` : ''}
+          <span class="note-action">Read note <span aria-hidden="true">→</span></span>
+        </button>
+      </article>
+    `).join('') : '<p class="notes-empty">New writing from Mindlines is on its way.</p>';
+  }
+
+  function renderNotesIndex() {
     return `
       <button class="page-back" type="button" onclick="goBack()">← Back to the network</button>
       <header class="route-head">
         <p class="page-kicker">04 — Writings</p>
         <h1 class="page-title">Notes &amp; Reflections</h1>
         <p class="page-desc">Essays and reflections from Mindlines, on books, ideas, history, curiosity, and lived experience.</p>
+        <div class="notes-refresh">
+          <button class="notes-refresh-toggle" type="button" id="notesRefreshToggle" aria-expanded="false" aria-controls="notesRefreshPanel">Refresh Notes</button>
+          <div class="notes-refresh-panel" id="notesRefreshPanel" hidden>
+            <form class="notes-refresh-form" id="notesRefreshForm">
+              <label class="case-field-label" for="notesRefreshPassword">Password</label>
+              <div class="case-password-field">
+                <input id="notesRefreshPassword" name="password" type="password" autocomplete="current-password" required maxlength="1024">
+              </div>
+              <div class="notes-refresh-actions">
+                <button class="notes-refresh-submit" id="notesRefreshSubmit" type="submit"><span class="notes-refresh-spinner" aria-hidden="true"></span><span class="notes-refresh-submit-label">Refresh</span></button>
+                <button class="notes-refresh-cancel" id="notesRefreshCancel" type="button">Cancel</button>
+              </div>
+              <p class="notes-refresh-status" id="notesRefreshStatus" role="status" aria-live="polite"></p>
+            </form>
+          </div>
+        </div>
       </header>
       <div class="notes-list">
-        ${notes.length ? notes.map(note => `
-          <article class="note-item">
-            <button class="note-open" type="button" onclick="openNote('${escapeHtml(note.slug)}')" aria-label="Read ${escapeHtml(note.title)}">
-              <span class="note-meta">${escapeHtml(note.meta)}</span>
-              <span class="note-title">${escapeHtml(note.title)}</span>
-              ${note.desc ? `<span class="note-desc">${escapeHtml(note.desc)}</span>` : ''}
-              <span class="note-action">Read note <span aria-hidden="true">→</span></span>
-            </button>
-          </article>
-        `).join('') : '<p class="notes-empty">New writing from Mindlines is on its way.</p>'}
+        ${notesListHTML()}
       </div>
     `;
   }
@@ -1329,6 +1350,124 @@
     });
   }
 
+  async function loadRemoteNotes() {
+    const generation = notesSnapshotGeneration;
+    try {
+      const response = await fetch('/api/notes', {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store'
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      if (generation !== notesSnapshotGeneration) return;
+      if (!Array.isArray(data.articles) || !data.articles.length) return;
+      SUBSTACK_ARTICLES = data.articles;
+      if (currentRoute === 'notes' && !detailForRoute('notes')) {
+        const list = pageInner.querySelector('.notes-list');
+        if (list) list.innerHTML = notesListHTML();
+      }
+    } catch (error) {
+      /* keep the bundled snapshot */
+    }
+  }
+
+  function initNotesPage() {
+    const toggle = document.getElementById('notesRefreshToggle');
+    const panel = document.getElementById('notesRefreshPanel');
+    const form = document.getElementById('notesRefreshForm');
+    const input = document.getElementById('notesRefreshPassword');
+    const submit = document.getElementById('notesRefreshSubmit');
+    const submitLabel = submit ? submit.querySelector('.notes-refresh-submit-label') : null;
+    const cancel = document.getElementById('notesRefreshCancel');
+    const status = document.getElementById('notesRefreshStatus');
+    if (!toggle || !panel || !form || !input || !submit || !status) return;
+
+    const setStatus = (message, type) => {
+      status.textContent = message;
+      status.classList.toggle('is-error', type === 'error');
+      status.classList.toggle('is-success', type === 'success');
+    };
+    const setLoading = loading => {
+      submit.disabled = loading;
+      input.disabled = loading;
+      submit.classList.toggle('is-loading', loading);
+      if (submitLabel) submitLabel.textContent = loading ? 'Refreshing…' : 'Refresh';
+    };
+    const close = () => {
+      panel.hidden = true;
+      toggle.setAttribute('aria-expanded', 'false');
+      setStatus('', '');
+    };
+    const open = () => {
+      panel.hidden = false;
+      toggle.setAttribute('aria-expanded', 'true');
+      setStatus('', '');
+      input.focus();
+    };
+
+    toggle.addEventListener('click', () => {
+      if (panel.hidden) open();
+      else close();
+    });
+    if (cancel) cancel.addEventListener('click', close);
+    input.addEventListener('input', () => {
+      if (status.textContent) setStatus('', '');
+    });
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const password = input.value;
+      if (!password) {
+        setStatus('Enter the password.', 'error');
+        input.focus();
+        return;
+      }
+
+      setLoading(true);
+      setStatus('Refreshing notes…', '');
+      try {
+        const response = await fetch('/api/refresh-notes', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            Accept: 'application/json'
+          },
+          body: new URLSearchParams({ password }).toString()
+        });
+        let data = null;
+        try {
+          data = await response.json();
+        } catch (error) {
+          data = null;
+        }
+
+        if (!response.ok || !data || !data.ok) {
+          setStatus((data && data.error) || 'Could not refresh notes. Try again.', 'error');
+          return;
+        }
+
+        if (Array.isArray(data.articles)) {
+          SUBSTACK_ARTICLES = data.articles;
+          notesSnapshotGeneration += 1;
+        }
+        const list = pageInner.querySelector('.notes-list');
+        if (list) list.innerHTML = notesListHTML();
+        input.value = '';
+
+        const added = Number(data.added) || 0;
+        if (added > 0) {
+          setStatus('Notes refreshed. ' + added + ' new ' + (added === 1 ? 'article' : 'articles') + ' added.', 'success');
+        } else {
+          setStatus('Notes are already up to date.', 'success');
+        }
+      } catch (error) {
+        setStatus('Could not reach the server. Check your connection and try again.', 'error');
+      } finally {
+        setLoading(false);
+      }
+    });
+  }
+
   function renderRoute(id, options = {}) {
     const route = ROUTES[id] ? id : 'home';
     const detail = options.detail || null;
@@ -1407,6 +1546,7 @@
     if (route === 'featured') initFeaturedPage();
     if (route === 'hello') initHelloForm();
     if (route === 'notes' && note) initNoteDetail(note);
+    if (route === 'notes' && !note) initNotesPage();
 
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
@@ -1581,6 +1721,7 @@
 
   const initialRoute = resolveInitialRoute();
   renderRoute(initialRoute, { initial: true, detail: detailForRoute(initialRoute) });
+  loadRemoteNotes();
 
   startLoader();
   requestAnimationFrame(loop);

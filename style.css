@@ -766,6 +766,71 @@ body.loaded .stage-hint { opacity: .8; }
   color: var(--text-soft);
 }
 
+.notes-refresh { margin-top: 20px; }
+.notes-refresh-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--burgundy);
+  border-bottom: 1px solid transparent;
+  transition: border-color .3s var(--ease);
+}
+.notes-refresh-toggle:hover { border-color: var(--burgundy); }
+.notes-refresh-toggle:focus-visible { outline: 1px solid var(--burgundy); outline-offset: 4px; }
+.notes-refresh-panel {
+  max-width: 360px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--grey);
+}
+.notes-refresh-form { display: flex; flex-direction: column; gap: 12px; }
+.notes-refresh-actions { display: flex; align-items: center; gap: 18px; }
+.notes-refresh-submit,
+.notes-refresh-cancel {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.notes-refresh-submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  color: var(--burgundy);
+  border-bottom: 1px solid var(--burgundy);
+}
+.notes-refresh-submit:disabled { opacity: .55; cursor: wait; }
+.notes-refresh-submit:focus-visible,
+.notes-refresh-cancel:focus-visible { outline: 1px solid var(--burgundy); outline-offset: 3px; }
+.notes-refresh-cancel { color: var(--muted); }
+.notes-refresh-cancel:hover { color: var(--burgundy); }
+.notes-refresh-status {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: .85rem;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+.notes-refresh-status.is-error { color: var(--burgundy); }
+.notes-refresh-status.is-success { color: var(--text-node); }
+.notes-refresh-spinner {
+  display: none;
+  width: 10px;
+  height: 10px;
+  border: 1px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: notes-refresh-spin .7s linear infinite;
+}
+.notes-refresh-submit.is-loading .notes-refresh-spinner { display: inline-block; }
+@keyframes notes-refresh-spin { to { transform: rotate(360deg); } }
+
 /* Detail views */
 .detail-page,
 .article-page { max-width: 780px; }

@@ -13,6 +13,11 @@
     { "source": "/the-shelf", "destination": "/index.html" },
     { "source": "/say-hello", "destination": "/index.html" }
   ],
+  "functions": {
+    "api/refresh-notes.js": {
+      "includeFiles": "substack-articles.js"
+    }
+  },
   "headers": [
     {
       "source": "/work/ubec",
