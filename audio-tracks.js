@@ -1,7 +1,7 @@
 /* Background audio — track library.
  *
  * Titles are for maintenance only. The interface never displays them.
- * Each entry needs a unique `id` and a `file` path relative to the site root.
+ * Each entry needs a unique `id` and a `file` path from the site root (starting with /).
  */
 window.SITE_AUDIO_TRACKS = [
   /* Disabled until audio/eventually-everything-connects.mp3 is added to the repo.
@@ -9,27 +9,27 @@ window.SITE_AUDIO_TRACKS = [
   {
     id: 'eventually-everything-connects',
     title: 'Eventually, Everything Connects - V1.5',
-    file: 'audio/eventually-everything-connects.mp3'
+    file: '/audio/eventually-everything-connects.mp3'
   },
   */
   {
     id: 'past-time',
     title: 'past time - relax lofi',
-    file: 'audio/past-time.mp3'
+    file: '/audio/past-time.mp3'
   },
   {
     id: 'moonlight-whispers',
     title: 'Moonlight Whispers (1) / lofi',
-    file: 'audio/moonlight-whispers.mp3'
+    file: '/audio/moonlight-whispers.mp3'
   },
   {
     id: 'whispering-stars',
     title: 'Whispering Stars (1) / Lofi',
-    file: 'audio/whispering-stars.mp3'
+    file: '/audio/whispering-stars.mp3'
   },
   {
     id: 'dreamy-whispers',
     title: 'Dreamy Whispers [chill lofi]',
-    file: 'audio/dreamy-whispers.mp3'
+    file: '/audio/dreamy-whispers.mp3'
   }
 ];

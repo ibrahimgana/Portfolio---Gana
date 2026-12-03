@@ -1264,6 +1264,22 @@
     const contentHtml = note && note.content ? sanitizeArticleHtml(note.content) : '';
     body.innerHTML = contentHtml;
 
+    /* Some Substack CDN resizes 404. Fall back to the original image the
+       CDN URL wraps, and hide the image if that fails too. */
+    body.querySelectorAll('img').forEach(img => {
+      img.addEventListener('error', function onArticleImageError() {
+        const match = img.src.match(/^https:\/\/substackcdn\.com\/image\/fetch\/[^/]*\/(https%3A%2F%2F.+)$/i);
+        const original = match ? safeExternalUrl(decodeURIComponent(match[1])) : '';
+        if (original && img.src !== original) {
+          img.src = original;
+          return;
+        }
+        img.removeEventListener('error', onArticleImageError);
+        const figure = img.closest('figure');
+        (figure || img).hidden = true;
+      });
+    });
+
     if (!note || !note.hasFullContent || !contentHtml.trim()) {
       const url = (note && safeExternalUrl(note.url)) || 'https://mindlines.substack.com';
       body.insertAdjacentHTML('beforeend',
