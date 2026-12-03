@@ -458,7 +458,195 @@ function renderSection(section) {
     </section>`;
 }
 
+
+/* ══════════════════════════════════════════════════
+   STORY FORMAT
+   A case study told as chapters. Each chapter is a list of blocks:
+     { type: 'text', html }            finished prose (trusted, authored here)
+     { type: 'draft', prompt }         what to write here (shown as a placeholder)
+     { type: 'image', label, show, caption, src?, alt?, wide? }
+     { type: 'decisions', items: [{ title, why, tradeoff, image }] }
+     { type: 'metrics', items: [{ value, label }] }
+     { type: 'quote', text, cite }
+   An image without `src` renders a labelled placeholder describing
+   exactly what to capture.
+   ══════════════════════════════════════════════════ */
+const STORIES = {
+  orbit: {
+    hook: {
+      draft: 'One or two sentences that open on a real moment: someone at TRI AI hunting for a document, form or link they know exists, and not finding it.'
+    },
+    facts: [
+      { label: 'Role', value: 'To confirm' },
+      { label: 'Timeline', value: 'To confirm' },
+      { label: 'Team', value: 'To confirm' },
+      { label: 'Built with', value: 'Google Workspace · To confirm' }
+    ],
+    hero: {
+      label: 'Orbit — main screen',
+      show: 'The first screen people see when they open Orbit, at full width. Use a real (or realistic) state, not an empty one.',
+      caption: 'Orbit, the front door to TRI AI’s tools, documents and workflows.'
+    },
+    chapters: [
+      {
+        id: 'lost',
+        title: 'Where things got lost',
+        blocks: [
+          { type: 'draft', prompt: 'Tell the moment. Who was looking for what, where did they look, how long did it take, and what happened because they couldn’t find it? Keep it concrete — one person, one task.' },
+          { type: 'image', label: 'Before Orbit', show: 'The mess as it was: a crowded Drive folder, links scattered in a chat, or several tabs open to find one thing. Blur names if needed.', caption: 'Before: the same answer lived in five places.' },
+          { type: 'draft', prompt: 'What this cost: time, repeated questions, missed deadlines, new members feeling lost. A number helps if you have one.' }
+        ]
+      },
+      {
+        id: 'why',
+        title: 'Why it kept happening',
+        blocks: [
+          { type: 'draft', prompt: 'The root cause. What is TRI AI (community, cohorts, volunteers)? Why did Google Workspace on its own not solve it — powerful tools, but no shared map of where things are and which one to use?' },
+          { type: 'image', label: 'The landscape before', show: 'A simple diagram of the tools and workflows before Orbit: Drive, Docs, Sheets, Forms, Calendar, Meet, chats — and who used which.', caption: 'Many good tools, no map between them.', wide: true }
+        ]
+      },
+      {
+        id: 'shape',
+        title: 'Finding the shape',
+        blocks: [
+          { type: 'draft', prompt: 'How you learned what people needed: conversations, watching how people worked, an inventory of documents. What surprised you?' },
+          { type: 'quote', text: 'The insight, in one sentence — for example: “We didn’t need another tool. We needed a map of the ones we already had.”', cite: 'Replace with your real insight' },
+          { type: 'image', label: 'Early thinking', show: 'Sketches, whiteboard photos, sticky notes, or the first information architecture / site map.', caption: 'Early sketches of how everything could connect.' }
+        ]
+      },
+      {
+        id: 'building',
+        title: 'Building Orbit',
+        blocks: [
+          { type: 'draft', prompt: 'One short paragraph on how Orbit is built and what it connects to, then the decisions below. For each: what you decided, why, and what you gave up.' },
+          { type: 'decisions', items: [
+            { title: 'Decision 1 — e.g. organise by activity, not by file type', why: 'Why this choice made sense for TRI AI.', tradeoff: 'What it cost or what you chose not to do.', image: { label: 'Navigation', show: 'The main navigation or home layout that shows this decision.' } },
+            { title: 'Decision 2 — e.g. one search across everything', why: 'Why this choice made sense for TRI AI.', tradeoff: 'What it cost or what you chose not to do.', image: { label: 'Search / discovery', show: 'Searching or browsing to find a document or workflow.' } },
+            { title: 'Decision 3 — e.g. build on Workspace, don’t replace it', why: 'Why this choice made sense for TRI AI.', tradeoff: 'What it cost or what you chose not to do.', image: { label: 'Workspace integration', show: 'Orbit opening or embedding a Doc, Sheet, Form or Calendar.' } },
+            { title: 'Decision 4 — e.g. a home for each programme or team', why: 'Why this choice made sense for TRI AI.', tradeoff: 'What it cost or what you chose not to do.', image: { label: 'A team or programme page', show: 'One page that gathers everything for a team, cohort or activity.' } }
+          ] }
+        ]
+      },
+      {
+        id: 'changed',
+        title: 'What changed',
+        blocks: [
+          { type: 'metrics', items: [
+            { value: '—', label: 'Number to confirm: e.g. people using Orbit' },
+            { value: '—', label: 'Number to confirm: e.g. time to find a document' },
+            { value: '—', label: 'Number to confirm: e.g. “where is…?” questions' }
+          ] },
+          { type: 'draft', prompt: 'What is different now, for whom. Include one honest limit: what Orbit still doesn’t solve.' },
+          { type: 'image', label: 'Before / after', show: 'The same task before and after Orbit, side by side.', caption: 'The same task, before and after.', wide: true },
+          { type: 'quote', text: 'A short quote from someone who uses Orbit.', cite: 'Name, role' }
+        ]
+      },
+      {
+        id: 'forward',
+        title: 'What I’d carry forward',
+        blocks: [
+          { type: 'draft', prompt: 'Two or three lessons in your own voice — about systems, people, or building inside an organisation. End on what’s next for Orbit.' }
+        ]
+      }
+    ]
+  }
+};
+
+function storyImageHTML(image, extraClass) {
+  const cls = 'story-figure' + (image.wide ? ' is-wide' : '') + (extraClass ? ' ' + extraClass : '');
+  const frame = image.src
+    ? `<img src="${escapeHtml(image.src)}" alt="${escapeHtml(image.alt || '')}" loading="lazy" decoding="async">`
+    : `<div class="story-image-slot" role="img" aria-label="${escapeHtml('Image placeholder: ' + image.label)}">
+        <span class="story-slot-tag">Image</span>
+        <span class="story-slot-label">${escapeHtml(image.label)}</span>
+        ${image.show ? `<span class="story-slot-show">${escapeHtml(image.show)}</span>` : ''}
+      </div>`;
+  return `<figure class="${cls}">${frame}${image.caption ? `<figcaption>${escapeHtml(image.caption)}</figcaption>` : ''}</figure>`;
+}
+
+function storyDraftHTML(prompt) {
+  return `<div class="case-placeholder story-draft"><span class="case-placeholder-label">To write</span><p>${escapeHtml(prompt)}</p></div>`;
+}
+
+function storyBlockHTML(block) {
+  switch (block.type) {
+    case 'text':
+      return `<div class="case-section-content">${block.html}</div>`;
+    case 'draft':
+      return storyDraftHTML(block.prompt);
+    case 'image':
+      return storyImageHTML(block);
+    case 'quote':
+      return `<blockquote class="story-quote"><p>${escapeHtml(block.text)}</p>${block.cite ? `<cite>${escapeHtml(block.cite)}</cite>` : ''}</blockquote>`;
+    case 'metrics':
+      return `<dl class="story-metrics">${block.items.map(item => `
+        <div><dt>${escapeHtml(item.label)}</dt><dd>${escapeHtml(item.value)}</dd></div>`).join('')}
+      </dl>`;
+    case 'decisions':
+      return `<ol class="story-decisions">${block.items.map((item, i) => `
+        <li class="story-decision">
+          <p class="story-decision-num">Decision ${String(i + 1).padStart(2, '0')}</p>
+          <h3 class="story-decision-title">${escapeHtml(item.title)}</h3>
+          <div class="story-decision-grid">
+            <div><span class="story-decision-label">Why</span><p>${escapeHtml(item.why)}</p></div>
+            <div><span class="story-decision-label">Trade-off</span><p>${escapeHtml(item.tradeoff)}</p></div>
+          </div>
+          ${item.image ? storyImageHTML(item.image, 'is-compact') : ''}
+        </li>`).join('')}
+      </ol>`;
+    default:
+      return '';
+  }
+}
+
+function renderStoryCaseStudy(project, story) {
+  const chapters = story.chapters.map((chapter, i) => Object.assign({ num: String(i + 1).padStart(2, '0') }, chapter));
+  const hook = story.hook.html
+    ? `<p class="case-study-lede story-hook">${story.hook.html}</p>`
+    : storyDraftHTML(story.hook.draft);
+
+  return shell(project.name + ' — Selected Work — Ibrahim Gana', `
+    <a class="page-back" href="/work">← Selected Work</a>
+    <header class="case-study-header story-header">
+      <p class="page-kicker">Selected Work · Case Study ${escapeHtml(project.index)} / 03</p>
+      <h1 class="page-title case-study-title">${escapeHtml(project.name)}</h1>
+      <p class="story-category">${escapeHtml(project.category)}</p>
+      <div class="story-hook-wrap">${hook}</div>
+      <dl class="story-facts">${story.facts.map(fact => `
+        <div><dt>${escapeHtml(fact.label)}</dt><dd>${escapeHtml(fact.value)}</dd></div>`).join('')}
+      </dl>
+    </header>
+    ${storyImageHTML(Object.assign({ wide: true }, story.hero), 'story-hero')}
+    <div class="case-study-layout story-layout">
+      <nav class="case-toc" aria-label="Case study chapters">
+        <p class="case-toc-title">The story</p>
+        <ol>
+          ${chapters.map(chapter => `
+            <li><a href="#${escapeHtml(chapter.id)}"><span class="case-toc-num">${escapeHtml(chapter.num)}</span><span>${escapeHtml(chapter.title)}</span></a></li>
+          `).join('')}
+        </ol>
+      </nav>
+      <article class="case-article">
+        ${chapters.map(chapter => `
+          <section class="case-section story-chapter" id="${escapeHtml(chapter.id)}">
+            <p class="case-section-kicker">Chapter ${escapeHtml(chapter.num)}</p>
+            <h2 class="case-section-title">${escapeHtml(chapter.title)}</h2>
+            <div class="case-section-body">${chapter.blocks.map(storyBlockHTML).join('')}</div>
+          </section>`).join('')}
+        <footer class="case-study-footer">
+          <span>Private case study · ${escapeHtml(project.name)}</span>
+          <form class="case-lock-form" method="post" action="/work/${escapeHtml(project.slug)}">
+            <input type="hidden" name="action" value="logout">
+            <button type="submit">Lock case study <span aria-hidden="true">↗</span></button>
+          </form>
+        </footer>
+      </article>
+    </div>
+  `);
+}
+
 function renderCaseStudy(project) {
+  if (STORIES[project.slug]) return renderStoryCaseStudy(project, STORIES[project.slug]);
   return shell(project.name + ' — Selected Work — Ibrahim Gana', `
     <a class="page-back" href="/work">← Selected Work</a>
     <header class="case-study-header">
