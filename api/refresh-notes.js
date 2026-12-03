@@ -229,7 +229,9 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  const storedHash = process.env.NOTES_REFRESH_PASSWORD_HASH || process.env.WORK_PASSWORD_HASH_UBEC || '';
+  /* Deliberately separate from the case-study passwords, so sharing a case
+     study with a reader never lets them update the site's Notes. */
+  const storedHash = process.env.NOTES_REFRESH_PASSWORD_HASH || '';
   if (!storedHash) {
     sendJson(res, 503, { ok: false, error: 'Notes refresh is not configured yet.' });
     return;

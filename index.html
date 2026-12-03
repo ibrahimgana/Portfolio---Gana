@@ -5,10 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#F9F8F6">
-  <script>
-    /* Always start in light mode before first paint to avoid a flash */
-    document.documentElement.dataset.theme = 'light';
-  </script>
+  <script src="theme-init.js"></script>
   <title>Ibrahim Gana — Eventually, everything connects</title>
   <meta name="description" content="Ibrahim Gana. Design Engineer, Systems Thinker. Builder.">
   <link rel="icon" type="image/svg+xml"
@@ -16,6 +13,13 @@
   <meta property="og:title" content="Ibrahim Gana — Eventually, everything connects">
   <meta property="og:description" content="Design Engineer · Systems Thinker · Builder.">
   <meta property="og:type" content="website">
+  <meta property="og:image" content="https://res.cloudinary.com/ibrahimygana/image/upload/w_1200,h_630,c_fill,g_face/v1794010258/oi462t9x0wyopwryvfgc.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Portrait of Ibrahim Gana">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Ibrahim Gana — Eventually, everything connects">
+  <meta name="twitter:description" content="Design Engineer · Systems Thinker · Builder.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -69,14 +73,13 @@
       <div class="portrait" aria-hidden="true">
         <img
           src="https://res.cloudinary.com/ibrahimygana/image/upload/w_1000,c_fill,ar_1:1,g_auto,r_max,b_rgb:262c35/v1794010258/oi462t9x0wyopwryvfgc.jpg"
-          alt=""
-          onerror="this.src='portrait.jpg'; this.onerror=function(){ this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex'; };">
-        <div class="portrait-fallback" style="display:none;">
+          alt="" id="portraitImg">
+        <div class="portrait-fallback" hidden>
           <span>IG</span>
         </div>
       </div>
 
-      <div class="labels" id="labels" aria-hidden="true"></div>
+      <nav class="labels" id="labels" aria-label="Site sections"></nav>
 
       <div class="tooltip" id="tooltip" role="tooltip">
         <h4 id="ttTitle"></h4>
@@ -97,13 +100,11 @@
   </main>
 
   <!-- Book Detail Modal -->
-  <div class="modal-overlay" id="detailModal" role="dialog" aria-modal="true" aria-label="Book detail">
+  <div class="modal-overlay" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-content">
-      <button class="modal-close" onclick="closeModals()" aria-label="Close">✕</button>
+      <button class="modal-close" type="button" aria-label="Close">✕</button>
       <div class="detail-layout">
-        <div class="detail-cover"><img id="modalCover" src="" alt=""
-            onerror="this.src='https://images.unsplash.com/photo-1544947950-fa07a98d237f?q=80&w=400&auto=format&fit=crop'">
-        </div>
+        <div class="detail-cover"><img id="modalCover" alt=""></div>
         <div class="detail-info">
           <h3 id="modalTitle"></h3>
           <div class="author" id="modalAuthor"></div>
@@ -115,19 +116,19 @@
   </div>
 
   <!-- Add Book Modal -->
-  <div class="modal-overlay" id="addModal" role="dialog" aria-modal="true" aria-label="Add a book">
+  <div class="modal-overlay" id="addModal" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
     <div class="modal-content">
-      <button class="modal-close" onclick="closeModals()" aria-label="Close">✕</button>
-      <h3 style="font-family:var(--serif); font-size:2rem; margin:0 0 24px;">Add a book</h3>
+      <button class="modal-close" type="button" aria-label="Close">✕</button>
+      <h3 class="add-modal-title" id="addModalTitle">Add a book</h3>
       <form id="addBookForm">
-        <div class="form-group"><label>Book Title</label><input type="text" id="inputTitle" required
+        <div class="form-group"><label for="inputTitle">Book Title</label><input type="text" id="inputTitle" required
             placeholder="e.g. The Timeless Way of Building"></div>
-        <div class="form-group"><label>Author</label><input type="text" id="inputAuthor" required
+        <div class="form-group"><label for="inputAuthor">Author</label><input type="text" id="inputAuthor" required
             placeholder="e.g. Christopher Alexander"></div>
-        <div class="form-group"><label>Cover Image URL</label><input type="url" id="inputCover"
+        <div class="form-group"><label for="inputCover">Cover Image URL</label><input type="url" id="inputCover"
             placeholder="https://..."></div>
         <div class="form-group">
-          <label>Status</label>
+          <label for="inputStatus">Status</label>
           <select id="inputStatus">
             <option value="reading">Currently Reading</option>
             <option value="read">Read</option>
@@ -173,13 +174,12 @@
   <!-- Background audio (tracks in audio-tracks.js) -->
   <audio id="siteAudio" loop preload="none" hidden></audio>
 
-  <!-- Mindlines Substack snapshot (refreshed automatically by GitHub Actions) -->
-  <script src="substack-articles.js"></script>
-
   <!-- Background audio track library (edit to add or replace tracks) -->
   <script src="audio-tracks.js"></script>
 
   <!-- Main Portfolio Scripts -->
+  <!-- Main Portfolio Scripts. The Mindlines snapshot (substack-articles.js)
+       is loaded on demand by main.js when the Notes page opens. -->
   <script src="main.js"></script>
   <script src="site-audio.js"></script>
 </body>

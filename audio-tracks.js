@@ -4,11 +4,14 @@
  * Each entry needs a unique `id` and a `file` path relative to the site root.
  */
 window.SITE_AUDIO_TRACKS = [
+  /* Disabled until audio/eventually-everything-connects.mp3 is added to the repo.
+     Uncomment this entry once the file is in place.
   {
     id: 'eventually-everything-connects',
     title: 'Eventually, Everything Connects - V1.5',
     file: 'audio/eventually-everything-connects.mp3'
   },
+  */
   {
     id: 'past-time',
     title: 'past time - relax lofi',

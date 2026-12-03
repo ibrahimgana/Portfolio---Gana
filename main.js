@@ -34,7 +34,7 @@
 
   function refreshCanvasTheme() {
     canvasInk = themeIsDark() ? '237,232,224' : '28,27,26';
-    canvasAccent = themeIsDark() ? '180,104,113' : '114,47,55';
+    canvasAccent = themeIsDark() ? '192,119,128' : '114,47,55';
   }
 
   function applyTheme(dark) {
@@ -47,11 +47,17 @@
     refreshCanvasTheme();
   }
 
+  const THEME_KEY = 'ibrahim-gana:theme';
+
   if (themeToggle) {
-    themeToggle.addEventListener('click', () => { applyTheme(!themeIsDark()); });
+    themeToggle.addEventListener('click', () => {
+      const dark = !themeIsDark();
+      applyTheme(dark);
+      try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (err) { /* storage unavailable */ }
+    });
   }
 
-  applyTheme(false);
+  applyTheme(themeIsDark());
 
   const NS = 'http://www.w3.org/2000/svg';
 
@@ -65,7 +71,8 @@
     notes: { path: '/notes', label: 'Notes' },
     work: { path: '/work', label: 'Work' },
     reading: { path: '/the-shelf', label: 'The Shelf' },
-    hello: { path: '/say-hello', label: 'Say Hello' }
+    hello: { path: '/say-hello', label: 'Say Hello' },
+    notfound: { path: null, label: 'Not found' }
   };
 
   const APP_BASE = (() => {
@@ -87,7 +94,8 @@
   };
 
   function pathForRoute(id) {
-    return APP_BASE.replace(/\/$/, '') + (ROUTES[id] || ROUTES.home).path;
+    const route = ROUTES[id] && ROUTES[id].path ? ROUTES[id] : ROUTES.home;
+    return APP_BASE.replace(/\/$/, '') + route.path;
   }
 
   function routeFromPath(pathname) {
@@ -97,8 +105,8 @@
     } else if (APP_BASE !== '/' && path === APP_BASE.slice(0, -1)) {
       path = '/';
     }
-    path = path.replace(/\/+$/, '') || '/';
-    return Object.keys(ROUTES).find(id => ROUTES[id].path === path) || 'home';
+    path = path.replace(/\/(index\.html)?$/, '') || '/';
+    return Object.keys(ROUTES).find(id => ROUTES[id].path === path) || 'notfound';
   }
 
   // 6 Orbiting Nodes (Who Am I, Featured, Work, The Shelf, Notes, Say Hello)
@@ -215,13 +223,17 @@
      LifeNotes post and every Mindlines article after it.
      ══════════════════════════════════════════════════ */
   const SUBSTACK_FEED_URL = 'https://mindlines.substack.com/feed';
-  let SUBSTACK_ARTICLES = Array.isArray(window.SUBSTACK_ARTICLES) ? window.SUBSTACK_ARTICLES : [];
+  /* Articles are loaded on demand, the first time the Notes page opens:
+     the bundled snapshot (substack-articles.js) and the latest stored
+     snapshot (/api/notes) are fetched in parallel and merged by slug. */
+  let SUBSTACK_ARTICLES = [];
+  let bundledArticles = [];
+  let remoteArticles = [];
   let notesSnapshotGeneration = 0;
+  let notesLoad = null;
+  let notesReady = false;
   const SUBSTACK_START_FALLBACK = '2026-01-11T00:00:00.000Z';
   const SUBSTACK_ANCHOR_PATTERN = /^lifenote\b/i;
-  if (!SUBSTACK_ARTICLES.length) {
-    console.warn('No Substack snapshot loaded. Run "node sync-substack.js" to fetch ' + SUBSTACK_FEED_URL);
-  }
 
   /* ══════════════════════════════════════════════════
      WHO AM I? — EDITORIAL JOURNEY
@@ -362,6 +374,25 @@
   const page = document.getElementById('page');
   const pageInner = document.getElementById('pageInner');
   const homeView = document.getElementById('homeView');
+
+  /* Portrait: fall back to the local copy, then to initials. */
+  const portraitImg = document.getElementById('portraitImg');
+  if (portraitImg) {
+    portraitImg.addEventListener('error', function onPortraitError() {
+      if (!/portrait\.jpg$/.test(portraitImg.src)) {
+        portraitImg.src = APP_BASE + 'portrait.jpg';
+        return;
+      }
+      portraitImg.removeEventListener('error', onPortraitError);
+      portraitImg.hidden = true;
+      const fallback = portraitImg.nextElementSibling;
+      if (fallback) fallback.hidden = false;
+    });
+    /* The image may already have failed before this script ran. */
+    if (portraitImg.complete && !portraitImg.naturalWidth) {
+      portraitImg.dispatchEvent(new Event('error'));
+    }
+  }
   const skipLink = document.getElementById('skipLink');
 
   let W = 0, H = 0, DPR = 1, cx = 0, cy = 0, pr = 0, R = 0, T = 0;
@@ -785,7 +816,7 @@
 
   function renderAboutPage() {
     return `
-      <button class="page-back" onclick="goBack()">← Back to the network</button>
+      <button class="page-back" type="button" data-action="back">← Back to the network</button>
 
       <header class="about-intro">
         <div class="about-identity">
@@ -889,7 +920,8 @@
     notes: 'Notes — Ibrahim Gana',
     work: 'Selected Work — Ibrahim Gana',
     reading: 'The Shelf — Ibrahim Gana',
-    hello: 'Say Hello — Ibrahim Gana'
+    hello: 'Say Hello — Ibrahim Gana',
+    notfound: 'Page not found — Ibrahim Gana'
   };
 
   function plainTextLength(html) {
@@ -1015,9 +1047,9 @@
 
   function renderWorkIndex() {
     return `
-      <button class="page-back" type="button" onclick="goBack()">← Back to the network</button>
+      <button class="page-back" type="button" data-action="back">← Back to the network</button>
       <header class="route-head work-head">
-        <p class="page-kicker">02 — Selected Work</p>
+        <p class="page-kicker">04 — Selected Work</p>
         <h1 class="page-title work-page-title">Selected <em>Work</em></h1>
         <p class="page-desc">A collection of products, systems and experiments I have worked on. Each case study traces the context, the thinking and the decisions behind the work.</p>
         <p class="work-access-note">${WORK_LOCK_ICON} Case studies are password protected</p>
@@ -1050,21 +1082,23 @@
     const notes = visibleNotes();
     return notes.length ? notes.map(note => `
       <article class="note-item">
-        <button class="note-open" type="button" onclick="openNote('${escapeHtml(note.slug)}')" aria-label="Read ${escapeHtml(note.title)}">
+        <button class="note-open" type="button" data-note="${escapeHtml(note.slug)}" aria-label="Read ${escapeHtml(note.title)}">
           <span class="note-meta">${escapeHtml(note.meta)}</span>
           <span class="note-title">${escapeHtml(note.title)}</span>
           ${note.desc ? `<span class="note-desc">${escapeHtml(note.desc)}</span>` : ''}
           <span class="note-action">Read note <span aria-hidden="true">→</span></span>
         </button>
       </article>
-    `).join('') : '<p class="notes-empty">New writing from Mindlines is on its way.</p>';
+    `).join('') : (notesReady
+      ? '<p class="notes-empty">New writing from Mindlines is on its way.</p>'
+      : '<p class="notes-empty" role="status">Loading notes…</p>');
   }
 
   function renderNotesIndex() {
     return `
-      <button class="page-back" type="button" onclick="goBack()">← Back to the network</button>
+      <button class="page-back" type="button" data-action="back">← Back to the network</button>
       <header class="route-head">
-        <p class="page-kicker">04 — Writings</p>
+        <p class="page-kicker">03 — Writings</p>
         <h1 class="page-title">Notes &amp; Reflections</h1>
         <p class="page-desc">Essays and reflections from Mindlines, on books, ideas, history, curiosity, and lived experience.</p>
         <div class="notes-refresh">
@@ -1092,7 +1126,7 @@
 
   function renderNoteDetail(note) {
     return `
-      <button class="page-back" type="button" onclick="closeNoteDetail()">← All notes</button>
+      <button class="page-back" type="button" data-action="all-notes">← All notes</button>
       <article class="article-page">
         <header class="route-head">
           <p class="page-kicker">${escapeHtml(note.meta)}</p>
@@ -1102,8 +1136,8 @@
         <div class="article-rule" aria-hidden="true"></div>
         <div class="article-body" id="articleBody"></div>
         <div class="article-end">
-          <a class="article-source" href="${escapeHtml(note.url)}" target="_blank" rel="noopener noreferrer">Read on Mindlines <span aria-hidden="true">↗</span></a>
-          <button type="button" onclick="closeNoteDetail()">Back to all notes <span aria-hidden="true">↗</span></button>
+          <a class="article-source" href="${escapeHtml(safeExternalUrl(note.url) || 'https://mindlines.substack.com')}" target="_blank" rel="noopener noreferrer">Read on Mindlines <span aria-hidden="true">↗</span></a>
+          <button type="button" data-action="all-notes">Back to all notes <span aria-hidden="true">↗</span></button>
         </div>
       </article>
     `;
@@ -1125,14 +1159,26 @@
     '.image-link-expand', '[class*="share"]'
   ].join(',');
 
-  function absoluteArticleUrl(value) {
-    const url = String(value || '').trim();
-    if (!url || /^(https?:|mailto:|tel:|data:|#)/i.test(url)) return url;
+  const SAFE_LINK_PROTOCOLS = ['http:', 'https:', 'mailto:', 'tel:'];
+  const SAFE_MEDIA_PROTOCOLS = ['http:', 'https:'];
+
+  /* Resolve a URL from article content and return it only if its final,
+     browser-normalised protocol is allowed. Returns '' otherwise. */
+  function safeArticleUrl(value, protocols) {
+    const raw = String(value || '').trim();
+    if (!raw) return '';
+    if (raw.startsWith('#')) return protocols === SAFE_LINK_PROTOCOLS ? raw : '';
+    let url;
     try {
-      return new URL(url, 'https://mindlines.substack.com').href;
+      url = new URL(raw, 'https://mindlines.substack.com');
     } catch (err) {
-      return url;
+      return '';
     }
+    return protocols.includes(url.protocol) ? url.href : '';
+  }
+
+  function safeExternalUrl(value) {
+    return safeArticleUrl(value, SAFE_MEDIA_PROTOCOLS);
   }
 
   function sanitizeArticleHtml(raw) {
@@ -1142,6 +1188,14 @@
     if (!root) return '';
 
     root.querySelectorAll(ARTICLE_REMOVE_SELECTOR).forEach(el => el.remove());
+
+    /* Substack wraps images in links to the full-size file; unwrap them so
+       they don't become empty, unlabelled links. */
+    root.querySelectorAll('a').forEach(el => {
+      if (!el.textContent.trim() && el.querySelector('img')) {
+        el.replaceWith.apply(el, Array.from(el.childNodes));
+      }
+    });
 
     root.querySelectorAll('.pullquote').forEach(el => {
       const quote = doc.createElement('blockquote');
@@ -1160,17 +1214,18 @@
         const name = attr.name.toLowerCase();
         if (name.startsWith('on') || name === 'style' || name === 'class' || name === 'id' ||
           name === 'srcset' || name === 'sizes' || name === 'data-attrs' ||
-          name === 'fetchpriority' || name === 'loading') {
-          el.removeAttribute(attr.name);
-        } else if ((name === 'href' || name === 'src') && /^\s*(javascript:|data:text\/html)/i.test(attr.value)) {
+          name === 'fetchpriority' || name === 'loading' || name === 'poster' ||
+          name === 'action' || name === 'formaction' || name === 'xlink:href') {
           el.removeAttribute(attr.name);
         }
       });
 
-      if (el.tagName === 'A') {
-        const href = el.getAttribute('href');
-        if (href) {
-          el.setAttribute('href', absoluteArticleUrl(href));
+      if (el.hasAttribute('href')) {
+        const href = safeArticleUrl(el.getAttribute('href'), SAFE_LINK_PROTOCOLS);
+        if (!href || el.tagName !== 'A') {
+          el.removeAttribute('href');
+        } else {
+          el.setAttribute('href', href);
           if (!href.startsWith('#')) {
             el.setAttribute('target', '_blank');
             el.setAttribute('rel', 'noopener noreferrer');
@@ -1178,9 +1233,14 @@
         }
       }
 
+      if (el.hasAttribute('src')) {
+        const src = safeArticleUrl(el.getAttribute('src'), SAFE_MEDIA_PROTOCOLS);
+        if (src) el.setAttribute('src', src);
+        else el.removeAttribute('src');
+      }
+
       if (el.tagName === 'IMG') {
-        const src = el.getAttribute('src');
-        if (src) el.setAttribute('src', absoluteArticleUrl(src));
+        if (!el.hasAttribute('alt')) el.setAttribute('alt', '');
         el.setAttribute('loading', 'lazy');
         el.setAttribute('decoding', 'async');
       }
@@ -1205,7 +1265,7 @@
     body.innerHTML = contentHtml;
 
     if (!note || !note.hasFullContent || !contentHtml.trim()) {
-      const url = note && note.url ? note.url : SUBSTACK_FEED_URL;
+      const url = (note && safeExternalUrl(note.url)) || 'https://mindlines.substack.com';
       body.insertAdjacentHTML('beforeend',
         `<p class="article-fallback">Only an excerpt of this article is available here. <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Read the full article on Mindlines <span aria-hidden="true">↗</span></a>.</p>`);
     }
@@ -1213,9 +1273,9 @@
 
   function renderFeaturedPage() {
     return `
-      <button class="page-back" type="button" onclick="goBack()">← Back to the network</button>
+      <button class="page-back" type="button" data-action="back">← Back to the network</button>
       <header class="route-head featured-head">
-        <p class="page-kicker">06 — Featured</p>
+        <p class="page-kicker">02 — Featured</p>
         <h1 class="page-title">In conversation &amp; in print.</h1>
         <p class="page-desc">Interviews, profiles, and features that trace the work behind Stylebitt and the ideas that shape it.</p>
       </header>
@@ -1284,9 +1344,9 @@
 
   function renderShelfPage() {
     return `
-      <button class="page-back" type="button" onclick="goBack()">← Back to the network</button>
+      <button class="page-back" type="button" data-action="back">← Back to the network</button>
       <header class="reading-header route-head">
-        <p class="page-kicker">03 — Library</p>
+        <p class="page-kicker">05 — Library</p>
         <h1 class="page-title">The Shelf.</h1>
         <p class="page-desc">Books that shaped how I think about craft, systems, and cognition. Currently reading and selected library additions.</p>
       </header>
@@ -1307,12 +1367,23 @@
     `;
   }
 
+  function renderNotFoundPage() {
+    return `
+      <button class="page-back" type="button" data-action="back">← Back to the network</button>
+      <header class="route-head">
+        <p class="page-kicker">404 — Not found</p>
+        <h1 class="page-title">Nothing connects here.</h1>
+        <p class="page-desc">This page doesn’t exist, or it has moved. Choose a destination below, or head back to the network.</p>
+      </header>
+    `;
+  }
+
   function renderHelloPage() {
     return `
-      <button class="page-back" type="button" onclick="goBack()">← Back to the network</button>
+      <button class="page-back" type="button" data-action="back">← Back to the network</button>
       <div class="hello-layout">
         <div class="hello-copy">
-          <p class="page-kicker">05 — Contact</p>
+          <p class="page-kicker">06 — Contact</p>
           <h1 class="page-title">Say Hello.</h1>
           <p class="page-desc">For collaborations, questions, or just a good conversation, send a note. I read everything that arrives with care.</p>
           <a class="hello-email" href="mailto:hello@ibrahimgana.com">hello@ibrahimgana.com <span aria-hidden="true">↗</span></a>
@@ -1350,25 +1421,72 @@
     });
   }
 
+  function mergeArticleLists(...lists) {
+    const bySlug = new Map();
+    lists.forEach(list => {
+      (Array.isArray(list) ? list : []).forEach(article => {
+        if (article && article.slug) bySlug.set(article.slug, article);
+      });
+    });
+    return Array.from(bySlug.values());
+  }
+
+  function setArticles() {
+    SUBSTACK_ARTICLES = mergeArticleLists(bundledArticles, remoteArticles);
+  }
+
+  /* Re-render the Notes view after new article data arrives, without
+     moving focus or adding a history entry. */
+  function refreshNotesView() {
+    if (currentRoute !== 'notes') return;
+    const detail = detailForRoute('notes');
+    const showingDetail = Boolean(pageInner.querySelector('.article-page'));
+    if (detail && !showingDetail && findNote(detail)) {
+      renderRoute('notes', { push: false, detail, quiet: true });
+      return;
+    }
+    const list = pageInner.querySelector('.notes-list');
+    if (list) list.innerHTML = notesListHTML();
+  }
+
+  function loadBundledNotes() {
+    return new Promise(resolve => {
+      const script = document.createElement('script');
+      script.src = APP_BASE + 'substack-articles.js';
+      script.async = true;
+      script.onload = () => {
+        bundledArticles = Array.isArray(window.SUBSTACK_ARTICLES) ? window.SUBSTACK_ARTICLES : [];
+        resolve();
+      };
+      script.onerror = () => resolve();
+      document.head.appendChild(script);
+    });
+  }
+
   async function loadRemoteNotes() {
     const generation = notesSnapshotGeneration;
     try {
-      const response = await fetch('/api/notes', {
-        headers: { Accept: 'application/json' },
-        cache: 'no-store'
-      });
+      const response = await fetch(APP_BASE + 'api/notes', { headers: { Accept: 'application/json' } });
       if (!response.ok) return;
       const data = await response.json();
       if (generation !== notesSnapshotGeneration) return;
-      if (!Array.isArray(data.articles) || !data.articles.length) return;
-      SUBSTACK_ARTICLES = data.articles;
-      if (currentRoute === 'notes' && !detailForRoute('notes')) {
-        const list = pageInner.querySelector('.notes-list');
-        if (list) list.innerHTML = notesListHTML();
-      }
+      if (Array.isArray(data.articles) && data.articles.length) remoteArticles = data.articles;
     } catch (error) {
       /* keep the bundled snapshot */
     }
+  }
+
+  function ensureNotes() {
+    if (notesLoad) return notesLoad;
+    const step = promise => promise.then(() => { setArticles(); refreshNotesView(); });
+    notesLoad = Promise.all([step(loadBundledNotes()), step(loadRemoteNotes())]).then(() => {
+      notesReady = true;
+      if (!SUBSTACK_ARTICLES.length) {
+        console.warn('No Substack articles loaded. Run "node sync-substack.js" to fetch ' + SUBSTACK_FEED_URL);
+      }
+      refreshNotesView();
+    });
+    return notesLoad;
   }
 
   function initNotesPage() {
@@ -1447,8 +1565,9 @@
         }
 
         if (Array.isArray(data.articles)) {
-          SUBSTACK_ARTICLES = data.articles;
+          remoteArticles = data.articles;
           notesSnapshotGeneration += 1;
+          setArticles();
         }
         const list = pageInner.querySelector('.notes-list');
         if (list) list.innerHTML = notesListHTML();
@@ -1493,7 +1612,7 @@
     if (isHome) {
       if (page) {
         page.classList.remove('is-open');
-        page.classList.remove('about-mode', 'reading-mode', 'work-mode', 'notes-mode', 'featured-mode', 'hello-mode');
+        page.classList.remove('about-mode', 'reading-mode', 'work-mode', 'notes-mode', 'featured-mode', 'hello-mode', 'notfound-mode');
       }
       pageInner.innerHTML = '';
       aboutRail = null;
@@ -1517,6 +1636,7 @@
     page.classList.toggle('notes-mode', route === 'notes');
     page.classList.toggle('featured-mode', route === 'featured');
     page.classList.toggle('hello-mode', route === 'hello');
+    page.classList.toggle('notfound-mode', route === 'notfound');
 
     let note = null;
     if (route === 'notes') note = findNote(detail);
@@ -1537,16 +1657,19 @@
       pageInner.innerHTML = renderShelfPage();
     } else if (route === 'hello') {
       pageInner.innerHTML = renderHelloPage();
+    } else if (route === 'notfound') {
+      pageInner.innerHTML = renderNotFoundPage();
     }
     pageInner.insertAdjacentHTML('beforeend', bottomNavHTML(route));
 
-    window.scrollTo(0, 0);
+    if (!options.quiet) window.scrollTo(0, 0);
     if (route === 'about') initAboutPage();
     if (route === 'reading') renderBooks();
     if (route === 'featured') initFeaturedPage();
     if (route === 'hello') initHelloForm();
     if (route === 'notes' && note) initNoteDetail(note);
     if (route === 'notes' && !note) initNotesPage();
+    if (route === 'notes') ensureNotes();
 
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
@@ -1556,7 +1679,7 @@
       });
     });
 
-    if (!options.initial) {
+    if (!options.initial && !options.quiet) {
       setTimeout(() => {
         if (currentRoute === route && page) page.focus({ preventScroll: true });
       }, RM ? 0 : 60);
@@ -1578,6 +1701,17 @@
   window.goBack = function () { if (currentRoute !== 'home') navigate('home'); };
 
   pageInner.addEventListener('click', event => {
+    const action = event.target.closest('[data-action]');
+    if (action) {
+      if (action.dataset.action === 'back') goBack();
+      else if (action.dataset.action === 'all-notes') closeNoteDetail();
+      return;
+    }
+    const noteButton = event.target.closest('[data-note]');
+    if (noteButton) {
+      openNote(noteButton.dataset.note);
+      return;
+    }
     const link = event.target.closest('.page-nav a[data-route]');
     if (!link) return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -1586,7 +1720,15 @@
   });
 
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && currentRoute && currentRoute !== 'home') goBack();
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (openModal) {
+      event.preventDefault();
+      closeModals();
+      return;
+    }
+    const target = event.target;
+    if (target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    if (currentRoute && currentRoute !== 'home') goBack();
   });
 
   window.addEventListener('popstate', () => {
@@ -1597,38 +1739,99 @@
   /* ══════════════════════════════════════════════════
      READING PAGE LOGIC
      ══════════════════════════════════════════════════ */
+  const FALLBACK_COVER = 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?q=80&w=400&auto=format&fit=crop';
+  let openModal = null;
+  let modalReturnFocus = null;
+
+  const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+  function showModal(modal) {
+    if (!modal) return;
+    if (openModal && openModal !== modal) openModal.classList.remove('active');
+    modalReturnFocus = openModal ? modalReturnFocus : document.activeElement;
+    openModal = modal;
+    modal.inert = false;
+    modal.setAttribute('aria-hidden', 'false');
+    modal.classList.add('active');
+    const first = modal.querySelector('input, select, textarea') || modal.querySelector(FOCUSABLE);
+    if (first) first.focus({ preventScroll: true });
+  }
+
+  window.closeModals = () => {
+    document.querySelectorAll('.modal-overlay').forEach(m => {
+      m.classList.remove('active');
+      m.inert = true;
+      m.setAttribute('aria-hidden', 'true');
+    });
+    const wasOpen = openModal;
+    openModal = null;
+    if (wasOpen && modalReturnFocus && document.contains(modalReturnFocus)) {
+      modalReturnFocus.focus({ preventScroll: true });
+    }
+    modalReturnFocus = null;
+  };
+
+  /* Keep keyboard focus inside the open dialog. */
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Tab' || !openModal) return;
+    const items = Array.from(openModal.querySelectorAll(FOCUSABLE)).filter(el => el.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (event.shiftKey && (document.activeElement === first || !openModal.contains(document.activeElement))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (document.activeElement === last || !openModal.contains(document.activeElement))) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
   window.openDetail = (id) => {
     const book = books.find(b => b.id === id);
     if (!book) return;
-    document.getElementById('modalCover').src = book.cover;
+    document.getElementById('modalCover').src = safeExternalUrl(book.cover) || FALLBACK_COVER;
     document.getElementById('modalTitle').textContent = book.title;
     document.getElementById('modalAuthor').textContent = book.author;
     const takeawayEl = document.getElementById('modalTakeaway');
     if (takeawayEl) {
       takeawayEl.textContent = book.takeaway || 'A book from my reading collection. Eventually, everything connects.';
     }
-    document.getElementById('detailModal').classList.add('active');
-  };
-
-  window.closeModals = () => {
-    document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active'));
+    showModal(document.getElementById('detailModal'));
   };
 
   document.querySelectorAll('.modal-overlay').forEach(modal => {
+    modal.inert = true;
+    modal.setAttribute('aria-hidden', 'true');
     modal.addEventListener('click', (e) => { if (e.target === modal) closeModals(); });
   });
 
+  document.querySelectorAll('.modal-close').forEach(button => {
+    button.addEventListener('click', () => closeModals());
+  });
+
+  /* Broken cover images fall back to a neutral placeholder. Image errors
+     don't bubble, so listen in the capture phase. */
+  document.addEventListener('error', event => {
+    const img = event.target;
+    if (!img || img.tagName !== 'IMG' || !img.closest('.book-card, .current-cover, .detail-cover')) return;
+    if (img.src !== FALLBACK_COVER) img.src = FALLBACK_COVER;
+  }, true);
+
   document.addEventListener('click', (e) => {
-    if (e.target.id === 'openAddModal') {
-      document.getElementById('addModal').classList.add('active');
+    if (e.target.closest('#openAddModal')) {
+      showModal(document.getElementById('addModal'));
+      return;
     }
+    const card = e.target.closest('[data-book]');
+    if (card) openDetail(card.dataset.book);
   });
 
   document.getElementById('addBookForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    const title = document.getElementById('inputTitle').value;
-    const author = document.getElementById('inputAuthor').value;
-    const cover = document.getElementById('inputCover').value || 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?q=80&w=400&auto=format&fit=crop';
+    const title = document.getElementById('inputTitle').value.trim();
+    const author = document.getElementById('inputAuthor').value.trim();
+    const cover = safeExternalUrl(document.getElementById('inputCover').value) || FALLBACK_COVER;
     const status = document.getElementById('inputStatus').value;
     books.push({ id: Date.now().toString(), title, author, cover, status });
     saveBooks();
@@ -1643,19 +1846,20 @@
 
     if (currentSection) {
       if (currentBook) {
+        const progress = clamp(Math.round(Number(currentBook.progress) || 0), 0, 100);
         currentSection.style.display = 'flex';
         currentSection.innerHTML = `
-          <div class="current-cover" onclick="openDetail('${escapeHtml(currentBook.id)}')">
-            <img src="${escapeHtml(currentBook.cover)}" alt="${escapeHtml(currentBook.title)}" onerror="this.src='https://images.unsplash.com/photo-1544947950-fa07a98d237f?q=80&w=400&auto=format&fit=crop'">
-          </div>
+          <button class="current-cover" type="button" data-book="${escapeHtml(currentBook.id)}" aria-label="${escapeHtml(currentBook.title)} — view details">
+            <img src="${escapeHtml(safeExternalUrl(currentBook.cover) || FALLBACK_COVER)}" alt="">
+          </button>
           <div class="current-details">
             <span class="status-badge">Currently Reading</span>
             <h2 class="current-title">${escapeHtml(currentBook.title)}</h2>
             <p class="current-author">${escapeHtml(currentBook.author)}</p>
-            ${currentBook.progress ? `
+            ${progress ? `
             <div class="progress-container">
-              <div class="progress-label"><span>Progress</span><span>${currentBook.progress}%</span></div>
-              <div class="progress-track"><div class="progress-fill" style="width: ${currentBook.progress}%"></div></div>
+              <div class="progress-label"><span>Progress</span><span>${progress}%</span></div>
+              <div class="progress-track"><div class="progress-fill" style="width: ${progress}%"></div></div>
             </div>` : ''}
           </div>
         `;
@@ -1666,13 +1870,13 @@
     }
 
     const bookCard = book => `
-      <div class="book-card" onclick="openDetail('${escapeHtml(book.id)}')">
-        <div class="book-card-cover">
-          <img src="${escapeHtml(book.cover)}" alt="${escapeHtml(book.title)}" onerror="this.src='https://images.unsplash.com/photo-1544947950-fa07a98d237f?q=80&w=400&auto=format&fit=crop'">
-        </div>
-        <h3 class="book-card-title">${escapeHtml(book.title)}</h3>
-        <p class="book-card-author">${escapeHtml(book.author)}</p>
-      </div>
+      <button class="book-card" type="button" data-book="${escapeHtml(book.id)}">
+        <span class="book-card-cover">
+          <img src="${escapeHtml(safeExternalUrl(book.cover) || FALLBACK_COVER)}" alt="">
+        </span>
+        <span class="book-card-title">${escapeHtml(book.title)}</span>
+        <span class="book-card-author">${escapeHtml(book.author)}</span>
+      </button>
     `;
 
     const readGrid = document.getElementById('readGrid');
@@ -1721,7 +1925,6 @@
 
   const initialRoute = resolveInitialRoute();
   renderRoute(initialRoute, { initial: true, detail: detailForRoute(initialRoute) });
-  loadRemoteNotes();
 
   startLoader();
   requestAnimationFrame(loop);

@@ -4,7 +4,7 @@
   /* Design tokens — light theme */
   --bg: #F9F8F6;
   --text: #1C1B1A;
-  --text-muted: #8A857E;
+  --text-muted: #6E6962;
   --text-soft: #4A4744;
   --text-body: #33302C;
   --text-node: #5C5852;
@@ -67,11 +67,11 @@ html[data-theme="dark"] {
   --border-strong: #57504A;
   --divider: rgba(58, 52, 46, .75);
   --divider-soft: rgba(58, 52, 46, .6);
-  --accent: #B46871;
+  --accent: #C07780;
   --accent-deep: #8E3A44;
   --accent-strong: #76303A;
   --accent-contrast: #F0EAE2;
-  --accent-border-soft: rgba(180, 104, 113, .35);
+  --accent-border-soft: rgba(192, 119, 128, .35);
   --surface: #211D1A;
   --surface-alt: #26221E;
   --surface-cover: #232019;
@@ -434,6 +434,8 @@ body.loaded .portrait { opacity: 1; }
    NODE LABELS
    ══════════════════════════════════════════════════ */
 .labels { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.portrait-fallback[hidden] { display: none; }
+.add-modal-title { font-family: var(--serif); font-size: 2rem; font-weight: 400; margin: 0 0 24px; }
 .node {
   position: absolute;
   left: 0;
@@ -1298,6 +1300,7 @@ body.loaded .stage-hint { opacity: .8; }
   cursor: pointer;
 }
 .current-cover:hover { transform: translateY(-4px); }
+.current-cover { display: block; padding: 0; }
 .current-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .current-details { display: flex; flex-direction: column; justify-content: center; }
 .status-badge {
@@ -1323,7 +1326,10 @@ body.loaded .stage-hint { opacity: .8; }
 body.is-admin .add-btn { display: inline-flex; }
 .add-btn:hover { color: var(--burgundy); border-color: var(--burgundy); }
 .book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: clamp(20px, 4vw, 40px) clamp(16px, 3vw, 32px); }
-.book-card { display: flex; flex-direction: column; cursor: pointer; }
+.book-card { display: flex; flex-direction: column; cursor: pointer; width: 100%; text-align: left; }
+.book-card-title, .book-card-author { display: block; }
+.book-card:focus-visible { outline: 1px solid var(--burgundy); outline-offset: 6px; }
+.current-cover:focus-visible { outline: 1px solid var(--burgundy); outline-offset: 4px; }
 .book-card-cover { width: 100%; aspect-ratio: 2/3; position: relative; margin-bottom: 14px; overflow: hidden; box-shadow: 0 10px 20px -10px var(--card-shadow); transition: transform 0.4s var(--ease), box-shadow 0.4s var(--ease); background: var(--surface-cover); }
 .book-card:hover .book-card-cover { transform: translateY(-3px); box-shadow: 0 15px 30px -12px var(--card-shadow-hover); }
 .book-card-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -1736,7 +1742,8 @@ body.is-admin .add-btn { display: inline-flex; }
   visibility: hidden;
   transition: opacity 0.4s var(--ease), visibility 0.4s, background-color .5s var(--ease);
 }
-.modal-overlay.active { opacity: 1; visibility: visible; }
+/* Become visible immediately on open (only fade opacity) so focus can move into the dialog. */
+.modal-overlay.active { opacity: 1; visibility: visible; transition: opacity 0.4s var(--ease), visibility 0s, background-color .5s var(--ease); }
 .modal-content {
   background: var(--ivory);
   border: 1px solid var(--grey);
@@ -2257,7 +2264,7 @@ html[data-theme="dark"] .featured-written-media.is-logo { background: #EDE8E0; }
   gap: 10px;
   margin-top: 8px;
   padding: 13px 19px;
-  background: var(--burgundy);
+  background: var(--accent-deep);
   color: var(--accent-contrast);
   font-family: var(--mono);
   font-size: 9px;

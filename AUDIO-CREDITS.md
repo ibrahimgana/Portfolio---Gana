@@ -16,7 +16,8 @@ are kept here for maintenance and licensing.
 
 Track 1 is the user's own Suno track. The Suno share page does not provide a
 download without signing in, so the MP3 must be supplied by the owner and placed
-at the path above.
+at the path above. **Its entry in `audio-tracks.js` is commented out until the
+file is added**, so the player currently picks from tracks 2–5.
 
 Tracks 2–5 are used under the [Pixabay Content License](https://pixabay.com/service/license-summary/).
 The licence permits use on websites and does not require attribution. It does not

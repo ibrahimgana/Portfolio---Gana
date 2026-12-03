@@ -1,17 +1,53 @@
 {
   "rewrites": [
-    { "source": "/work/ubec", "destination": "/api/case-study?project=ubec" },
-    { "source": "/work/ubec/", "destination": "/api/case-study?project=ubec" },
-    { "source": "/work/syteboxx", "destination": "/api/case-study?project=syteboxx" },
-    { "source": "/work/syteboxx/", "destination": "/api/case-study?project=syteboxx" },
-    { "source": "/work/orbit", "destination": "/api/case-study?project=orbit" },
-    { "source": "/work/orbit/", "destination": "/api/case-study?project=orbit" },
-    { "source": "/who-am-i", "destination": "/index.html" },
-    { "source": "/featured", "destination": "/index.html" },
-    { "source": "/notes", "destination": "/index.html" },
-    { "source": "/work", "destination": "/index.html" },
-    { "source": "/the-shelf", "destination": "/index.html" },
-    { "source": "/say-hello", "destination": "/index.html" }
+    {
+      "source": "/work/ubec",
+      "destination": "/api/case-study?project=ubec"
+    },
+    {
+      "source": "/work/ubec/",
+      "destination": "/api/case-study?project=ubec"
+    },
+    {
+      "source": "/work/syteboxx",
+      "destination": "/api/case-study?project=syteboxx"
+    },
+    {
+      "source": "/work/syteboxx/",
+      "destination": "/api/case-study?project=syteboxx"
+    },
+    {
+      "source": "/work/orbit",
+      "destination": "/api/case-study?project=orbit"
+    },
+    {
+      "source": "/work/orbit/",
+      "destination": "/api/case-study?project=orbit"
+    },
+    {
+      "source": "/who-am-i",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/featured",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/notes",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/work",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/the-shelf",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/say-hello",
+      "destination": "/index.html"
+    }
   ],
   "functions": {
     "api/refresh-notes.js": {
@@ -20,24 +56,76 @@
   },
   "headers": [
     {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=()"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains"
+        }
+      ]
+    },
+    {
+      "source": "/((?!api/|work/).*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https:; frame-src https://www.youtube-nocookie.com; connect-src 'self'"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    },
+    {
       "source": "/work/ubec",
       "headers": [
-        { "key": "Cache-Control", "value": "no-store, no-cache, must-revalidate, private" },
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate, private"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
       ]
     },
     {
       "source": "/work/syteboxx",
       "headers": [
-        { "key": "Cache-Control", "value": "no-store, no-cache, must-revalidate, private" },
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate, private"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
       ]
     },
     {
       "source": "/work/orbit",
       "headers": [
-        { "key": "Cache-Control", "value": "no-store, no-cache, must-revalidate, private" },
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate, private"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
       ]
     },
     {

@@ -23,15 +23,25 @@ module.exports = async function handler(req, res) {
   }
 
   let articles = [];
+  let failed = false;
   try {
     articles = await getStoredArticles();
   } catch (error) {
+    failed = true;
     console.error('Notes snapshot read failed: ' + error.message);
   }
 
   res.statusCode = 200;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.setHeader('Cache-Control', 'no-store');
+  /* Browsers revalidate every time; Vercel's edge cache serves repeat
+     requests for a minute, so most visits don't touch Blob storage. A
+     refresh returns the new articles directly to the person who ran it. */
+  if (failed) {
+    res.setHeader('Cache-Control', 'no-store');
+  } else {
+    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+    res.setHeader('CDN-Cache-Control', 'public, s-maxage=60, stale-while-revalidate=600');
+  }
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.end(JSON.stringify({ articles }));
 };
