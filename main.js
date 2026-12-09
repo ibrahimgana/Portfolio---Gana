@@ -490,20 +490,33 @@
     NODES.forEach(n => { if (n.el) n.lw = n.el.offsetWidth || 70; });
   }
 
-  /* Phones get a plain, readable list of the six sections instead of the network. */
+  /* Phones: the network unrolls into a path. A line runs out of the portrait
+     through the six sections; the desktop network's cross-links become arcs
+     that light up once you have scrolled past both of their ends. */
   const HOME_MENU_ORDER = ['about', 'work', 'notes', 'featured', 'reading', 'hello'];
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  let homeMenuLinks = [];
+  let homeMenuQueued = false;
+
   function buildHomeMenu() {
     const menu = document.getElementById('homeMenu');
     if (!menu) return;
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'home-path');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = '<path class="home-path-arc-base"/><g class="home-path-arcs"></g>'
+      + '<path class="home-path-spine"/><path class="home-path-spine-lit"/>';
+    menu.appendChild(svg);
+
     const list = document.createElement('ul');
-    HOME_MENU_ORDER.forEach((id, i) => {
+    HOME_MENU_ORDER.forEach(id => {
       const n = NODES.find(node => node.id === id);
       if (!n) return;
       const item = document.createElement('li');
       const link = document.createElement('a');
       link.className = 'home-menu-link';
       link.href = routeUrl(id);
-      link.innerHTML = `<span class="home-menu-index" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>`
+      link.innerHTML = '<span class="home-menu-dot" aria-hidden="true"></span>'
         + `<span class="home-menu-text"><span class="home-menu-title">${escapeHtml(n.title)}</span>`
         + `<span class="home-menu-desc">${escapeHtml(n.desc)}</span></span>`
         + '<span class="home-menu-arrow" aria-hidden="true">→</span>';
@@ -516,6 +529,95 @@
       list.appendChild(item);
     });
     menu.appendChild(list);
+
+    /* Same connections as the desktop network, re-indexed to the list order;
+       neighbours are already joined by the spine. */
+    const pos = id => HOME_MENU_ORDER.indexOf(id);
+    homeMenuLinks = NODE_LINKS
+      .map(([a, b]) => [pos(NODES[a].id), pos(NODES[b].id)].sort((x, y) => x - y))
+      .filter(([a, b]) => a >= 0 && b - a > 1)
+      .filter((pair, i, all) => all.findIndex(o => o[0] === pair[0] && o[1] === pair[1]) === i);
+
+    layoutHomeMenu();
+    window.addEventListener('resize', layoutHomeMenu);
+    window.addEventListener('scroll', queueHomeMenu, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutHomeMenu);
+  }
+
+  function homeMenuGeometry() {
+    const menu = document.getElementById('homeMenu');
+    if (!menu || menu.offsetParent === null) return null;
+    const box = menu.getBoundingClientRect();
+    const dots = Array.from(menu.querySelectorAll('.home-menu-dot')).map(d => {
+      const r = d.getBoundingClientRect();
+      return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2, el: d };
+    });
+    return { menu, box, dots };
+  }
+
+  function layoutHomeMenu() {
+    const g = homeMenuGeometry();
+    if (!g || !g.dots.length) return;
+    const { menu, box, dots } = g;
+    const svg = menu.querySelector('.home-path');
+    svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+    const sx = dots[0].x, first = dots[0].y, last = dots[dots.length - 1].y;
+    /* From the centre of the intro, curve down onto the spine, then straight through every node. */
+    const spine = `M${box.width / 2} 0 C${box.width / 2} ${first * 0.55} ${sx} ${first * 0.45} ${sx} ${first} L${sx} ${last}`;
+    svg.querySelector('.home-path-spine').setAttribute('d', spine);
+    svg.querySelector('.home-path-spine-lit').setAttribute('d', spine);
+    const arcs = svg.querySelector('.home-path-arcs');
+    arcs.innerHTML = '';
+    const sameSpan = {};
+    homeMenuLinks.forEach(([a, b]) => {
+      const span = b - a;
+      const nth = (sameSpan[span] = (sameSpan[span] || 0) + 1) - 1;
+      /* Longer links swing further out, so each one reads as its own curve. */
+      const bulge = Math.max(6, sx - 16 - (span - 2) * 13 - nth * 6);
+      const ya = dots[a].y, yb = dots[b].y, k = (yb - ya) * 0.22;
+      const p = document.createElementNS(SVG_NS, 'path');
+      p.setAttribute('d', `M${sx} ${ya} C${bulge} ${ya + k} ${bulge} ${yb - k} ${sx} ${yb}`);
+      p.setAttribute('class', 'home-path-arc');
+      p.dataset.a = a; p.dataset.b = b;
+      arcs.appendChild(p);
+    });
+    const lit = svg.querySelector('.home-path-spine-lit');
+    const len = lit.getTotalLength();
+    lit.style.strokeDasharray = `${len} ${len}`;
+    menu.dataset.len = len;
+    updateHomeMenu();
+  }
+
+  function queueHomeMenu() {
+    if (homeMenuQueued) return;
+    homeMenuQueued = true;
+    requestAnimationFrame(() => { homeMenuQueued = false; updateHomeMenu(); });
+  }
+
+  function updateHomeMenu() {
+    const g = homeMenuGeometry();
+    if (!g || !g.dots.length) return;
+    const { menu, box, dots } = g;
+    /* The path is "lit" down to a line 65% of the way down the screen. */
+    const reach = window.innerHeight * 0.65 - box.top;
+    const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    let reached = -1;
+    dots.forEach((d, i) => {
+      const on = atEnd || d.y <= reach;
+      if (on) reached = i;
+      d.el.classList.toggle('is-lit', on);
+    });
+    const lit = menu.querySelector('.home-path-spine-lit');
+    const len = Number(menu.dataset.len) || 0;
+    if (len) {
+      const lastY = dots[dots.length - 1].y;
+      const frac = atEnd ? 1 : clamp(reach / lastY, 0, 1);
+      lit.style.strokeDashoffset = String(len * (1 - frac));
+    }
+    menu.querySelectorAll('.home-path-arc').forEach(p => {
+      p.classList.toggle('is-lit', Number(p.dataset.b) <= reached);
+    });
+    menu.classList.toggle('is-complete', reached === dots.length - 1);
   }
 
   function buildLabels() {
@@ -1665,7 +1767,7 @@
       document.title = PAGE_TITLES.home;
       window.scrollTo(0, 0);
       if (previous && previous !== 'home') homeView.focus({ preventScroll: true });
-      requestAnimationFrame(() => resize());
+      requestAnimationFrame(() => { resize(); layoutHomeMenu(); });
       return;
     }
 

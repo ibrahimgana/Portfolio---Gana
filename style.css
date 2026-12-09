@@ -2699,37 +2699,40 @@ html[data-theme="dark"] .featured-written-media.is-logo { background: #EDE8E0; }
   .philosophy { font-size: clamp(1.6rem, 7vw, 2rem); line-height: 1.15; }
   .contact-link { margin-top: 20px; font-size: 12px; min-height: 44px; align-items: center; }
 
-  .home-menu { display: block; padding: 8px 24px 0; }
-  .home-menu ul { list-style: none; margin: 0; padding: 0; }
-  .home-menu li + li { border-top: 1px solid var(--divider); }
+  .intro { border-bottom: none; padding-bottom: 8px; }
+
+  .home-menu { display: block; position: relative; padding: 72px 24px 24px 8px; }
+  .home-menu ul { list-style: none; margin: 0; padding: 0; position: relative; z-index: 1; }
+  .home-menu li + li { margin-top: 8px; }
   .home-menu-link {
     display: grid;
-    grid-template-columns: 28px minmax(0, 1fr) 20px;
-    gap: 12px;
+    grid-template-columns: 56px minmax(0, 1fr) 20px;
+    gap: 16px;
     align-items: start;
-    padding: 22px 0;
+    padding: 18px 0 22px;
     color: inherit;
     text-decoration: none;
   }
-  .home-menu-index {
-    font-family: var(--mono);
-    font-size: 11px;
-    letter-spacing: 0.1em;
-    color: var(--burgundy);
-    padding-top: 9px;
+  .home-menu-dot {
+    justify-self: end;
+    width: 14px;
+    height: 14px;
+    margin-top: 11px;
+    border-radius: 50%;
+    box-sizing: border-box;
+    background: var(--bg);
+    border: 1.5px solid var(--text);
+    transition: background-color .35s var(--ease), border-color .35s var(--ease), transform .35s var(--ease);
   }
+  .home-menu-dot.is-lit { background: var(--burgundy); border-color: var(--burgundy); transform: scale(1.15); }
   .home-menu-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .home-menu-title {
     font-family: var(--serif);
-    font-size: 1.9rem;
+    font-size: 1.95rem;
     line-height: 1.1;
     letter-spacing: -0.01em;
   }
-  .home-menu-desc {
-    font-size: 15px;
-    line-height: 1.5;
-    color: var(--text-soft);
-  }
+  .home-menu-desc { font-size: 15px; line-height: 1.5; color: var(--text-soft); }
   .home-menu-arrow {
     font-size: 18px;
     padding-top: 6px;
@@ -2739,6 +2742,16 @@ html[data-theme="dark"] .featured-written-media.is-logo { background: #EDE8E0; }
   .home-menu-link:hover .home-menu-arrow,
   .home-menu-link:focus-visible .home-menu-arrow { transform: translateX(4px); }
   .home-menu-link:focus-visible { outline: 2px solid var(--burgundy); outline-offset: 4px; }
+
+  .home-path { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .home-path path { fill: none; }
+  .home-path-spine { stroke: var(--divider); stroke-width: 1.5; }
+  .home-path-spine-lit { stroke: var(--burgundy); stroke-width: 1.5; transition: stroke-dashoffset .25s linear; }
+  .home-path-arc { stroke: var(--divider); stroke-width: 1; transition: stroke .6s var(--ease), stroke-width .6s var(--ease); }
+  .home-path-arc.is-lit { stroke: var(--burgundy); stroke-width: 1.25; }
+  @media (prefers-reduced-motion: reduce) {
+    .home-path-spine-lit, .home-path-arc, .home-menu-dot { transition: none; }
+  }
 
   .floating-controls { bottom: calc(16px + var(--safe-bottom)); right: calc(16px + var(--safe-right)); }
   .theme-toggle { width: 44px; height: 44px; }
