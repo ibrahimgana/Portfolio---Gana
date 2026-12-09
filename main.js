@@ -490,6 +490,34 @@
     NODES.forEach(n => { if (n.el) n.lw = n.el.offsetWidth || 70; });
   }
 
+  /* Phones get a plain, readable list of the six sections instead of the network. */
+  const HOME_MENU_ORDER = ['about', 'work', 'notes', 'featured', 'reading', 'hello'];
+  function buildHomeMenu() {
+    const menu = document.getElementById('homeMenu');
+    if (!menu) return;
+    const list = document.createElement('ul');
+    HOME_MENU_ORDER.forEach((id, i) => {
+      const n = NODES.find(node => node.id === id);
+      if (!n) return;
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      link.className = 'home-menu-link';
+      link.href = routeUrl(id);
+      link.innerHTML = `<span class="home-menu-index" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>`
+        + `<span class="home-menu-text"><span class="home-menu-title">${escapeHtml(n.title)}</span>`
+        + `<span class="home-menu-desc">${escapeHtml(n.desc)}</span></span>`
+        + '<span class="home-menu-arrow" aria-hidden="true">→</span>';
+      link.addEventListener('click', event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+        event.preventDefault();
+        navigate(id);
+      });
+      item.appendChild(link);
+      list.appendChild(item);
+    });
+    menu.appendChild(list);
+  }
+
   function buildLabels() {
     NODES.forEach(n => {
       const b = document.createElement('button');
@@ -690,7 +718,7 @@
     rotTarget = canParallax ? pointer.nx * 0.12 : 0;
     rotOffset += (rotTarget - rotOffset) * 0.04;
 
-    if (currentRoute === 'home' && !document.hidden) {
+    if (currentRoute === 'home' && !document.hidden && W > 0 && stage.offsetParent !== null) {
       updateNodes(); updateParticles(); draw(); updateLabels(); updateTooltip();
     }
     requestAnimationFrame(loop);
@@ -1934,7 +1962,7 @@
     return routeFromPath(window.location.pathname);
   }
 
-  buildLabels(); resize();
+  buildLabels(); buildHomeMenu(); resize();
   if ('ResizeObserver' in window) new ResizeObserver(() => resize()).observe(stage);
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', () => setTimeout(resize, 150));
