@@ -142,13 +142,20 @@
 
   const WORK_PROJECTS = [
     {
-      slug: 'ubec',
+      slug: 'orbit',
       index: '01',
-      title: 'UBEC',
-      category: 'Digital product · System',
-      description: 'A digital product and system built for UBEC. The full case study is being written.',
-      note: 'Project details, users, role and outcomes to follow.',
-      layout: 'lead'
+      title: 'Orbit',
+      category: 'Internal workspace · TRI AI',
+      description: 'An internal digital workspace and navigation layer for TRI AI that brings Google Workspace tools, documents, activities and workflows into a more discoverable, organised experience.',
+      note: 'Web and phone app. Case study with real screens from the product.',
+      layout: 'lead',
+      slides: [
+        { src: '/media/work/orbit-home.webp', alt: 'Orbit Home: my tasks and the day’s calendar' },
+        { src: '/media/work/orbit-tasks.webp', alt: 'Orbit Tasks, grouped into overdue, this week and later' },
+        { src: '/media/work/orbit-timeline.webp', alt: 'Orbit task timeline with a Today line' },
+        { src: '/media/work/orbit-units.webp', alt: 'Orbit My Units with the unit’s Google Drive folder' },
+        { src: '/media/work/orbit-resources-list.webp', alt: 'Orbit Resources, showing who each document is visible to' }
+      ]
     },
     {
       slug: 'syteboxx',
@@ -160,12 +167,12 @@
       layout: 'split'
     },
     {
-      slug: 'orbit',
+      slug: 'ubec',
       index: '03',
-      title: 'Orbit',
-      category: 'Internal workspace · TRI AI',
-      description: 'An internal digital workspace and navigation layer for TRI AI that brings Google Workspace tools, documents, activities and workflows into a more discoverable, organised experience.',
-      note: 'Interface, navigation model and case study to follow.',
+      title: 'UBEC',
+      category: 'Digital product · System',
+      description: 'A digital product and system built for UBEC. The full case study is being written.',
+      note: 'Project details, users, role and outcomes to follow.',
       layout: 'wide'
     }
   ];
@@ -1077,7 +1084,19 @@
     return pathForRoute(route) + (key && detail ? '?' + key + '=' + encodeURIComponent(detail) : '');
   }
 
+  // A slow cross-fade through the product's own screens.
+  function workSlidesHTML(project) {
+    return `
+      <figure class="work-feature-visual">
+        <div class="work-visual-frame has-image work-slides" style="--slides:${project.slides.length}" role="img" aria-label="${escapeHtml(project.title + ' screens: ' + project.slides.map(s => s.alt).join('; '))}">
+          ${project.slides.map((slide, i) => `<img src="${escapeHtml(slide.src)}" alt="" style="--i:${i}" ${i ? 'loading="lazy" ' : ''}decoding="async">`).join('')}
+        </div>
+      </figure>
+    `;
+  }
+
   function workVisualHTML(project) {
+    if (project.slides) return workSlidesHTML(project);
     const hasImage = Boolean(project.image);
     const inner = hasImage
       ? `<img src="${escapeHtml(project.image)}" alt="${escapeHtml(project.imageAlt || project.title + ' project visual')}" loading="lazy" decoding="async">`

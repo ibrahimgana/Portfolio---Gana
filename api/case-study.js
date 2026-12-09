@@ -7,7 +7,7 @@ const path = require('path');
 const PROJECTS = {
   ubec: {
     slug: 'ubec',
-    index: '01',
+    index: '03',
     name: 'UBEC',
     category: 'Digital product · System',
     lede: 'A digital product and system built for UBEC. The full case study is being written.'
@@ -21,7 +21,7 @@ const PROJECTS = {
   },
   orbit: {
     slug: 'orbit',
-    index: '03',
+    index: '01',
     name: 'Orbit',
     category: 'Internal workspace · TRI AI',
     lede: 'An internal digital workspace and navigation layer for TRI AI that brings Google Workspace tools, documents, activities and workflows into a more discoverable, organised experience.'
