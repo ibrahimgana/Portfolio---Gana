@@ -17,6 +17,10 @@
       "destination": "/api/case-study?project=syteboxx"
     },
     {
+      "source": "/work/:project(ubec|syteboxx|orbit)/media/:file",
+      "destination": "/api/case-study?project=:project&media=:file"
+    },
+    {
       "source": "/work/orbit",
       "destination": "/api/case-study?project=orbit"
     },
@@ -52,6 +56,9 @@
   "functions": {
     "api/refresh-notes.js": {
       "includeFiles": "substack-articles.js"
+    },
+    "api/case-study.js": {
+      "includeFiles": "api/_media/**"
     }
   },
   "headers": [

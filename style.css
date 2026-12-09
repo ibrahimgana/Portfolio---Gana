@@ -2690,6 +2690,12 @@ html[data-theme="dark"] .featured-written-media.is-logo { background: #EDE8E0; }
   color: var(--muted);
 }
 .story-decision .story-figure { margin-bottom: 0; }
+.story-figure.is-phone img { width: auto; max-width: 100%; max-height: 620px; margin: 0 auto; border-radius: 28px; border: 1px solid var(--border-strong); }
+.story-figure.is-phone figcaption { text-align: center; }
+.story-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(10px, 2vw, 24px); margin: 1.6em 0; }
+.story-gallery .story-figure { margin: 0; }
+.story-gallery .story-figure.is-phone img { width: 100%; max-height: none; border-radius: clamp(14px, 2.4vw, 24px); }
+.story-video video { display: block; width: 100%; height: auto; background: #1C1B1A; border: 1px solid var(--border); }
 
 @media (max-width: 720px) {
   .story-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }

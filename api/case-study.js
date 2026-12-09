@@ -1,6 +1,8 @@
 'use strict';
 
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 
 const PROJECTS = {
   ubec: {
@@ -468,62 +470,98 @@ function renderSection(section) {
      { type: 'decisions', items: [{ title, why, tradeoff, image }] }
      { type: 'metrics', items: [{ value, label }] }
      { type: 'quote', text, cite }
+     { type: 'gallery', items: [image] }   a row of phone screens
+     { type: 'video', src, poster, title, caption }   left out until src is set
    An image without `src` renders a labelled placeholder describing
    exactly what to capture.
    ══════════════════════════════════════════════════ */
+const MEDIA_DIR = path.join(__dirname, '_media');
+const MEDIA_TYPES = { '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4' };
+const media = (project, file) => '/work/' + project + '/media/' + file;
+
 const STORIES = {
   orbit: {
     hook: {
-      draft: 'One or two sentences that open on a real moment: someone at TRI AI hunting for a document, form or link they know exists, and not finding it.'
+      html: 'TRI AI already had Google Workspace. What it didn’t have was one place to start the day: where my tasks are, what my unit is working on, and which document is the right one.'
     },
     facts: [
-      { label: 'Role', value: 'To confirm' },
-      { label: 'Timeline', value: 'To confirm' },
-      { label: 'Team', value: 'To confirm' },
-      { label: 'Built with', value: 'Google Workspace · To confirm' }
+      { label: 'Role', value: 'Product design & build' },
+      { label: 'Timeline', value: 'Nov – Dec 2026' },
+      { label: 'Platforms', value: 'Web · installable phone app' },
+      { label: 'Built with', value: 'Google Workspace · Supabase' }
     ],
     hero: {
-      label: 'Orbit — main screen',
-      show: 'The first screen people see when they open Orbit, at full width. Use a real (or realistic) state, not an empty one.',
-      caption: 'Orbit, the front door to TRI AI’s tools, documents and workflows.'
+      src: media('orbit', 'web-home.webp'),
+      alt: 'Orbit Home on a laptop: a greeting, folder shortcuts, My tasks with two overdue items, and Your day with the next meeting and a Join button.',
+      caption: 'Home: tasks first, then the day’s calendar, one click from the right Drive folder.'
     },
     chapters: [
       {
         id: 'lost',
         title: 'Where things got lost',
         blocks: [
-          { type: 'draft', prompt: 'Tell the moment. Who was looking for what, where did they look, how long did it take, and what happened because they couldn’t find it? Keep it concrete — one person, one task.' },
-          { type: 'image', label: 'Before Orbit', show: 'The mess as it was: a crowded Drive folder, links scattered in a chat, or several tabs open to find one thing. Blur names if needed.', caption: 'Before: the same answer lived in five places.' },
-          { type: 'draft', prompt: 'What this cost: time, repeated questions, missed deadlines, new members feeling lost. A number helps if you have one.' }
+          { type: 'text', html: '<p>TRI AI runs on Google Workspace. Policies, templates, MOUs and handbooks sit in Drive; meetings live in Calendar; work is split across units like Research &amp; Innovation, Programmes and Management.</p><p>Every one of those tools works. The trouble was between them. A new member didn’t know which folder was theirs. The current template lived next to three old copies. Tasks lived in chats and people’s heads, so a deadline was only visible to whoever remembered it. Finding the right thing depended on knowing who to ask.</p>' }
         ]
       },
       {
         id: 'why',
         title: 'Why it kept happening',
         blocks: [
-          { type: 'draft', prompt: 'The root cause. What is TRI AI (community, cohorts, volunteers)? Why did Google Workspace on its own not solve it — powerful tools, but no shared map of where things are and which one to use?' },
-          { type: 'image', label: 'The landscape before', show: 'A simple diagram of the tools and workflows before Orbit: Drive, Docs, Sheets, Forms, Calendar, Meet, chats — and who used which.', caption: 'Many good tools, no map between them.', wide: true }
+          { type: 'text', html: '<p>Workspace is organised around <em>files</em> and <em>owners</em>. TRI AI is organised around <em>people</em> and <em>units</em>. Nothing translated one into the other: no shared view of which documents a unit relies on, who should be able to see them, or what the team is meant to be doing this week.</p><p>Adding another tool on top would have made the problem worse. People already had their documents where they were. What was missing was a map.</p>' }
         ]
       },
       {
         id: 'shape',
         title: 'Finding the shape',
         blocks: [
-          { type: 'draft', prompt: 'How you learned what people needed: conversations, watching how people worked, an inventory of documents. What surprised you?' },
-          { type: 'quote', text: 'The insight, in one sentence — for example: “We didn’t need another tool. We needed a map of the ones we already had.”', cite: 'Replace with your real insight' },
-          { type: 'image', label: 'Early thinking', show: 'Sketches, whiteboard photos, sticky notes, or the first information architecture / site map.', caption: 'Early sketches of how everything could connect.' }
+          { type: 'text', html: '<p>I framed Orbit around one person’s day rather than around features. In the morning you want to know what’s overdue and what’s next. During the day you want your unit’s files and the right template. When you give someone work, you want to choose exactly who sees it.</p><p>That gave Orbit four places and no more: <strong>Home</strong>, <strong>My Units</strong>, <strong>Resources</strong> and <strong>Tasks</strong>. Everything else, like notifications and search, sits around them.</p>' },
+          { type: 'quote', text: 'TRI AI didn’t need another place to store things. It needed a map of the places it already had.' },
+          { type: 'image', src: media('orbit', 'web-signin.webp'), alt: 'The Orbit sign-in card: Continue with Google, only invited tri-ai.org accounts can sign in.', caption: 'One door in: the TRI AI Google account people already have. Only invited accounts get through.' }
         ]
       },
       {
         id: 'building',
         title: 'Building Orbit',
         blocks: [
-          { type: 'draft', prompt: 'One short paragraph on how Orbit is built and what it connects to, then the decisions below. For each: what you decided, why, and what you gave up.' },
+          { type: 'text', html: '<p>Orbit is a lightweight web app in plain HTML, CSS and JavaScript, with no framework. Google handles sign-in, Calendar and Drive. Supabase holds units, roles, resources and tasks, and enforces who can see what in the database itself, not just on screen. There are three roles: Super Admin, Unit Admin and Member.</p>' },
           { type: 'decisions', items: [
-            { title: 'Decision 1 — e.g. organise by activity, not by file type', why: 'Why this choice made sense for TRI AI.', tradeoff: 'What it cost or what you chose not to do.', image: { label: 'Navigation', show: 'The main navigation or home layout that shows this decision.' } },
-            { title: 'Decision 2 — e.g. one search across everything', why: 'Why this choice made sense for TRI AI.', tradeoff: 'What it cost or what you chose not to do.', image: { label: 'Search / discovery', show: 'Searching or browsing to find a document or workflow.' } },
-            { title: 'Decision 3 — e.g. build on Workspace, don’t replace it', why: 'Why this choice made sense for TRI AI.', tradeoff: 'What it cost or what you chose not to do.', image: { label: 'Workspace integration', show: 'Orbit opening or embedding a Doc, Sheet, Form or Calendar.' } },
-            { title: 'Decision 4 — e.g. a home for each programme or team', why: 'Why this choice made sense for TRI AI.', tradeoff: 'What it cost or what you chose not to do.', image: { label: 'A team or programme page', show: 'One page that gathers everything for a team, cohort or activity.' } }
+            {
+              title: 'Build on Google Workspace, don’t replace it',
+              why: 'People’s documents already live in Drive and their meetings in Calendar. Orbit shows them in context, like a unit’s Drive folder on its unit page or today’s next meeting with a Join button, and opens the real file in Google.',
+              tradeoff: 'Orbit asks for the narrowest permissions it can: Calendar read-only and Drive file details only. It can’t edit or preview content itself, and the Google connection lasts for the browser tab, so people reconnect more often.',
+              image: { src: media('orbit', 'web-units.webp'), alt: 'My Units for Research & Innovation: the unit’s Drive folder listed with Docs, Sheets and Slides filters, plus unit documents below.', caption: 'My Units: the unit’s own Drive folder, filtered by type, beside its curated documents.' }
+            },
+            {
+              title: 'Every resource says who it’s for',
+              why: 'The real question behind “where is…?” is usually “which one is right for me?”. Each resource is a Drive link with tags and an explicit audience: everyone at TRI AI, one unit, or Management only.',
+              tradeoff: 'Someone has to curate it. Only Super Admins and Unit Admins can add resources, which keeps the list trustworthy but slower to grow.',
+              image: { src: media('orbit', 'web-resources-list.webp'), alt: 'Resources in list view with tag filters and a Visible to column showing Management, Everyone, or one unit.', caption: 'Resources in list view: tags to filter, and a “Visible to” column so nobody has to guess.' }
+            },
+            {
+              title: 'Tasks with an audience, in a list or a timeline',
+              why: 'Work at TRI AI ranges from private to-dos to board deadlines. A task can be just me, me plus people I add, my team, Management, or everyone, and the form says in plain words who will see it before you save.',
+              tradeoff: 'Five visibility levels is more to learn than a single shared board. Orbit spells out the result in a sentence on the form rather than hiding it.',
+              image: { src: media('orbit', 'web-task-new.webp'), alt: 'The New task form: Q1 board pack, visible to Management, assigned to Daniel Okafor and Folake Adeyemi, 2 to 11 December.', caption: 'New task: choose who can see it, assign people from any unit, set dates.' }
+            },
+            {
+              title: 'Made for the phone in someone’s hand',
+              why: 'Much of TRI AI’s work happens away from a desk. Orbit installs to the home screen like an app and sends alerts for new tasks and due dates.',
+              tradeoff: 'An installable web app rather than a native one: faster to build and update for everyone at once, with fewer device features.',
+              image: { src: media('orbit', 'phone-home.webp'), alt: 'Orbit Home on a phone.', caption: 'The same Home on a phone.', phone: true }
+            }
+          ] },
+          { type: 'image', src: media('orbit', 'web-timeline.webp'), alt: 'Tasks timeline: bars from start to due date across November to January, a Today line, overdue tasks outlined in red.', caption: 'Timeline view: each task from start to due date, with a Today line. Overdue work is outlined in red.', wide: true }
+        ]
+      },
+      {
+        id: 'phone',
+        title: 'Orbit on the phone',
+        blocks: [
+          { type: 'text', html: '<p>Every screen works at phone size, not as a shrunken desktop: the sidebar folds into a menu, tables become cards, and the timeline scrolls sideways.</p>' },
+          { type: 'gallery', items: [
+            { src: media('orbit', 'phone-tasks.webp'), alt: 'Tasks on a phone, grouped into Overdue, Next 7 days and Later.', caption: 'Tasks' },
+            { src: media('orbit', 'phone-units.webp'), alt: 'My Units on a phone with the unit’s Drive files.', caption: 'My Units' },
+            { src: media('orbit', 'phone-notifications.webp'), alt: 'Notifications panel on a phone.', caption: 'Notifications' }
           ] }
         ]
       },
@@ -531,21 +569,17 @@ const STORIES = {
         id: 'changed',
         title: 'What changed',
         blocks: [
-          { type: 'metrics', items: [
-            { value: '—', label: 'Number to confirm: e.g. people using Orbit' },
-            { value: '—', label: 'Number to confirm: e.g. time to find a document' },
-            { value: '—', label: 'Number to confirm: e.g. “where is…?” questions' }
-          ] },
-          { type: 'draft', prompt: 'What is different now, for whom. Include one honest limit: what Orbit still doesn’t solve.' },
-          { type: 'image', label: 'Before / after', show: 'The same task before and after Orbit, side by side.', caption: 'The same task, before and after.', wide: true },
-          { type: 'quote', text: 'A short quote from someone who uses Orbit.', cite: 'Name, role' }
+          { type: 'text', html: '<p>Orbit gives TRI AI one starting point. You sign in once and see what’s overdue, what’s next today and where your unit’s files are. The current template is the one in Resources, labelled with who it’s for. A task given to Management stays with Management, and the people assigned hear about it straight away.</p>' },
+          { type: 'image', src: media('orbit', 'web-notifications.webp'), alt: 'Home with the notifications panel open: a due-tomorrow reminder, a new task, and a completed task.', caption: 'The bell: due dates, new tasks and finished work, without anyone having to chase.' },
+          { type: 'text', html: '<p>It doesn’t solve everything. Orbit only maps what people put in it, so it depends on admins keeping resources current. And because it links to Google rather than copying from it, the quality of a unit’s Drive folder is still the quality of that unit’s Drive folder.</p>' },
+          { type: 'video', src: '', poster: media('orbit', 'web-home.webp'), title: 'A day in ORBIT', caption: 'A day in ORBIT: one person’s Wednesday, from sign-in to the last notification. 70 seconds.' }
         ]
       },
       {
         id: 'forward',
         title: 'What I’d carry forward',
         blocks: [
-          { type: 'draft', prompt: 'Two or three lessons in your own voice — about systems, people, or building inside an organisation. End on what’s next for Orbit.' }
+          { type: 'text', html: '<p><strong>Map, don’t migrate.</strong> Orbit worked because nobody had to move their files. Meeting people where their work already lives is a better start than asking them to move.</p><p><strong>Say who will see it.</strong> Visibility written out in plain words did more for trust than any permission setting hidden in a menu.</p><p><strong>Design for one person’s day.</strong> Starting from “what does Amina need at 9am?” kept the product small. Next for Orbit: filling the Onboarding space, so a new member’s first week starts there too.</p>' }
         ]
       }
     ]
@@ -553,7 +587,7 @@ const STORIES = {
 };
 
 function storyImageHTML(image, extraClass) {
-  const cls = 'story-figure' + (image.wide ? ' is-wide' : '') + (extraClass ? ' ' + extraClass : '');
+  const cls = 'story-figure' + (image.wide ? ' is-wide' : '') + (image.phone ? ' is-phone' : '') + (extraClass ? ' ' + extraClass : '');
   const frame = image.src
     ? `<img src="${escapeHtml(image.src)}" alt="${escapeHtml(image.alt || '')}" loading="lazy" decoding="async">`
     : `<div class="story-image-slot" role="img" aria-label="${escapeHtml('Image placeholder: ' + image.label)}">
@@ -576,6 +610,16 @@ function storyBlockHTML(block) {
       return storyDraftHTML(block.prompt);
     case 'image':
       return storyImageHTML(block);
+    case 'gallery':
+      return `<div class="story-gallery">${block.items.map(item => storyImageHTML(Object.assign({ phone: true }, item))).join('')}</div>`;
+    case 'video':
+      if (!block.src) return '';
+      return `<figure class="story-figure story-video">
+        <video controls playsinline preload="none" poster="${escapeHtml(block.poster || '')}" aria-label="${escapeHtml(block.title || 'Video')}">
+          <source src="${escapeHtml(block.src)}" type="video/mp4">
+        </video>
+        ${block.caption ? `<figcaption>${escapeHtml(block.caption)}</figcaption>` : ''}
+      </figure>`;
     case 'quote':
       return `<blockquote class="story-quote"><p>${escapeHtml(block.text)}</p>${block.cite ? `<cite>${escapeHtml(block.cite)}</cite>` : ''}</blockquote>`;
     case 'metrics':
@@ -702,12 +746,30 @@ function sendHtml(res, status, html) {
     "form-action 'self'",
     "frame-ancestors 'none'",
     "img-src 'self' data:",
+    "media-src 'self'",
     "style-src 'self' https://fonts.googleapis.com",
     "font-src https://fonts.gstatic.com",
     "script-src 'self'",
     "connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com"
   ].join('; '));
   res.end(html);
+}
+
+// Screens and video for a case study, only to someone who has unlocked it.
+function sendMedia(req, res, project, name, configured) {
+  const cookies = parseCookies(req.headers.cookie);
+  const unlocked = configured && verifySessionToken(cookies[COOKIE_PREFIX + project.slug], project.slug);
+  const file = /^[a-z0-9-]+\.(webp|png|jpg|mp4)$/.test(name || '') ? path.join(MEDIA_DIR, project.slug, name) : '';
+  if (req.method !== 'GET' || !unlocked || !file || !fs.existsSync(file)) {
+    sendNotFound(res);
+    return;
+  }
+  res.statusCode = 200;
+  res.setHeader('Content-Type', MEDIA_TYPES[path.extname(file)]);
+  res.setHeader('Cache-Control', 'private, max-age=1800');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.end(fs.readFileSync(file));
 }
 
 function sendNotFound(res) {
@@ -739,6 +801,11 @@ module.exports = async function handler(req, res) {
 
   const secure = isSecureRequest(req);
   const configured = isConfigured(project.slug);
+
+  if (url.searchParams.has('media')) {
+    sendMedia(req, res, project, url.searchParams.get('media'), configured);
+    return;
+  }
 
   if (req.method === 'GET') {
     const cookies = parseCookies(req.headers.cookie);
