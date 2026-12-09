@@ -260,7 +260,6 @@ body.loaded .audio-toggle {
 .audio-toggle[aria-pressed="true"] .audio-icon-on { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
-  .work-slides img { animation: none; }
   .audio-toggle { transition-duration: .01ms; }
   .audio-icon svg { transition-duration: .01ms; }
 }
@@ -2064,24 +2063,6 @@ html[data-theme="dark"] .featured-written-media.is-logo { background: #EDE8E0; }
   transition: transform .7s var(--ease);
 }
 .work-feature:hover .work-visual-frame.has-image img { transform: scale(1.025); }
-.work-slides { --step: 3.5s; }
-.work-slides img {
-  position: absolute;
-  inset: 0;
-  object-position: top left;
-  opacity: 0;
-  animation: work-slide calc(var(--step) * var(--slides)) linear infinite;
-  animation-delay: calc(var(--step) * var(--i));
-}
-.work-slides img:first-child { opacity: 1; }
-/* each screen holds for one step, with a short fade either side (five screens) */
-@keyframes work-slide {
-  0% { opacity: 0; }
-  3% { opacity: 1; }
-  20% { opacity: 1; }
-  23% { opacity: 0; }
-  100% { opacity: 0; }
-}
 .work-visual-index {
   position: absolute;
   top: 24px;
