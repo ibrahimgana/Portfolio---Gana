@@ -521,6 +521,7 @@ body.loaded .portrait { opacity: 1; }
 }
 .tooltip-cta:hover,
 .tooltip-cta:active { background: var(--accent-strong); }
+.tooltip-close { display: none; }
 
 /* Stage hint */
 .stage-hint {
@@ -1778,19 +1779,59 @@ body.is-admin .add-btn { display: inline-flex; }
 /* ══════════════════════════════════════════════════
    TOUCH MODE OVERRIDES
    ══════════════════════════════════════════════════ */
+/* On touch screens the tooltip becomes a panel along the bottom of the screen */
 .is-touch .tooltip {
+  position: fixed;
+  z-index: 30;
   pointer-events: auto;
   width: auto;
-  max-width: calc(100% - 24px);
-  left: 12px !important;
-  right: 12px !important;
+  max-width: none;
+  left: 0 !important;
+  right: 0 !important;
   top: auto !important;
-  bottom: calc(clamp(58px, 9vh, 76px) + var(--safe-bottom)) !important;
-  transform: none !important;
-  padding: 16px 18px 14px;
-  box-shadow: 0 10px 30px var(--tooltip-shadow), 0 0 0 1px var(--grey);
+  bottom: 0;
+  padding: 22px clamp(18px, 6vw, 28px) calc(22px + var(--safe-bottom));
+  background: var(--surface-raised);
+  border: 0;
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -12px 32px var(--tooltip-shadow);
+  transform: translateY(16px) !important;
+  transition: opacity .35s var(--ease), visibility .35s, transform .45s var(--ease);
 }
-.is-touch .tooltip-cta { display: flex; }
+.is-touch .tooltip.on { transform: none !important; }
+.is-touch .tooltip h4 {
+  margin: 0 0 8px;
+  font-family: var(--serif);
+  font-size: 2.2rem;
+  line-height: 1.05;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 400;
+  color: var(--ink);
+}
+.is-touch .tooltip p { font-size: 1rem; line-height: 1.5; }
+.is-touch .tooltip-actions { display: flex; gap: 10px; margin-top: 18px; }
+.is-touch .tooltip-cta {
+  display: flex;
+  flex: 1;
+  margin: 0;
+  min-height: 50px;
+  font-family: var(--sans);
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.is-touch .tooltip-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 50px;
+  min-height: 50px;
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+  font-size: 1rem;
+}
+.is-touch body:has(.tooltip.on) .floating-controls { visibility: hidden; }
 .is-touch .node {
   padding: 12px 6px;
   min-height: 44px;
@@ -1809,7 +1850,7 @@ body.is-admin .add-btn { display: inline-flex; }
    ══════════════════════════════════════════════════ */
 @media (max-width: 900px) {
   .hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     height: 100vh;
     height: 100svh;
@@ -1826,8 +1867,8 @@ body.is-admin .add-btn { display: inline-flex; }
   }
   .roles {
     margin-bottom: clamp(10px, 2vh, 16px);
-    font-size: 10px;
-    letter-spacing: 0.13em;
+    font-size: clamp(8.5px, 2.7vw, 10px);
+    letter-spacing: 0.11em;
   }
   .philosophy {
     font-size: clamp(1rem, 4vw, 1.35rem);
@@ -1839,10 +1880,10 @@ body.is-admin .add-btn { display: inline-flex; }
     font-size: 10px;
   }
   .portrait {
-    width: clamp(72px, 18vw, 96px);
+    width: clamp(96px, 28vw, 124px);
   }
   .node {
-    font-size: 10px;
+    font-size: 11.5px;
     padding: 12px 6px;
   }
   .node::after { bottom: 7px; }
