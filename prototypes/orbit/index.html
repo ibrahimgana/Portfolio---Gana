@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbit — Ibrahim Gana</title>
+<meta name="claude:search" content="An interactive homepage prototype shaped like a small personal universe. A portrait sits at the centre of a dark, softly lit space while six sections orbit it on fine golden paths; hovering reveals each section and selecting one opens it with an expanding transition. On phones the orbit becomes a dial you swipe to turn, bringing one section forward at a time.">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="orbit.css">
+</head>
+<body>
+  <a class="skip" href="#nodes">Skip to sections</a>
+
+  <div class="universe" id="universe">
+    <canvas class="sky" id="sky" aria-hidden="true"></canvas>
+
+    <header class="identity">
+      <h1 class="identity-name">Ibrahim Gana</h1>
+      <p class="identity-roles">Design Engineer · Systems Thinker · Builder</p>
+    </header>
+
+    <div class="core" id="core">
+      <img src="portrait.jpg" alt="Portrait of Ibrahim Gana" width="480" height="480" decoding="async">
+    </div>
+
+    <nav class="nodes" id="nodes" aria-label="Sections of the site"></nav>
+
+    <div class="card" id="card" aria-hidden="true">
+      <p class="card-orbit" id="cardOrbit"></p>
+      <p class="card-title" id="cardTitle"></p>
+      <p class="card-desc" id="cardDesc"></p>
+      <p class="card-cta">Select to enter <span aria-hidden="true">→</span></p>
+    </div>
+
+    <p class="tagline">Eventually, <em>everything</em> connects.</p>
+    <p class="hint" id="hint" aria-hidden="true">Move to explore · select a node to enter</p>
+
+    <section class="focus" id="focus" aria-label="Selected section">
+      <p class="focus-count" id="focusCount"></p>
+      <h2 class="focus-title" id="focusTitle" aria-live="polite"></h2>
+      <p class="focus-desc" id="focusDesc"></p>
+      <div class="focus-actions">
+        <button class="round" id="prevBtn" type="button" aria-label="Previous section">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <button class="enter" id="enterBtn" type="button">Enter <span aria-hidden="true">→</span></button>
+        <button class="round" id="nextBtn" type="button" aria-label="Next section">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <section class="portal" id="portal" role="dialog" aria-modal="true" aria-labelledby="portalTitle" hidden>
+    <div class="portal-inner">
+      <button class="portal-close" id="portalClose" type="button"><span aria-hidden="true">←</span> Back to orbit</button>
+      <article class="portal-body" id="portalBody"></article>
+    </div>
+  </section>
+
+  <script src="orbit.js" defer></script>
+</body>
+</html>
