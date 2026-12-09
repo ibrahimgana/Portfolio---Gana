@@ -15,7 +15,7 @@
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isTouch = matchMedia('(hover: none)').matches;
   document.documentElement.classList.add(isTouch ? 'is-touch' : 'is-desktop');
-  document.getElementById('stageHint').textContent = isTouch ? 'Tap a node to explore' : 'Hover to read · Click to enter';
+  document.getElementById('stageHint').textContent = isTouch ? 'Tap a section to read about it' : 'Hover to read · Click to enter';
 
   /* ══════════════════════════════════════════════════
      THEME — LIGHT / DARK
@@ -368,6 +368,7 @@
   const ttTitle = document.getElementById('ttTitle');
   const ttDesc = document.getElementById('ttDesc');
   const ttCta = document.getElementById('ttCta');
+  const ttClose = document.getElementById('ttClose');
   const loader = document.getElementById('loader');
   const countEl = document.getElementById('count');
   const ruleEl = document.getElementById('rule');
@@ -396,8 +397,12 @@
   const skipLink = document.getElementById('skipLink');
 
   let W = 0, H = 0, DPR = 1, cx = 0, cy = 0, pr = 0, R = 0, T = 0;
+  /* Resting layout from resize(); on phones the network eases up and shrinks
+     into the space above the open panel, so `cy`, `pr` and `R` follow `fit`. */
+  let baseCy = 0, basePr = 0, baseR = 0;
+  const fit = { y: 0, k: 1 };
   let appear = 0, appearStart = 0, loaded = false;
-  let activeNode = null, tooltipW = 240, tooltipH = 120;
+  let activeNode = null, activeRelated = null, tooltipW = 240, tooltipH = 120;
   let currentRoute = null, lastFocusedNode = null;
   let pointer = { x: -9999, y: -9999, active: false, nx: 0, ny: 0 };
   let parallax = { x: 0, y: 0 }, rotOffset = 0, rotTarget = 0;
@@ -482,12 +487,31 @@
     canvas.height = Math.round(H * DPR);
     canvas.style.width = W + 'px';
     canvas.style.height = H + 'px';
-    cx = W / 2; cy = H / 2;
-    pr = (portrait.getBoundingClientRect().width / 2) || (W < 500 ? 44 : 54);
-    R = W < 500
-      ? Math.max(pr + 42, Math.min(W * 0.30, H * 0.36))
+    cx = W / 2; baseCy = H / 2;
+    basePr = (portrait.offsetWidth / 2) || (W < 500 ? 44 : 54);
+    baseR = W < 500
+      ? Math.max(basePr + 56, Math.min(W * 0.40, H * 0.42))
       : Math.min(W * 0.42, H * 0.44);
+    applyFit();
     NODES.forEach(n => { if (n.el) n.lw = n.el.offsetWidth || 70; });
+  }
+
+  /* Where the network should sit: centred, or above the panel when one is open on a phone. */
+  function fitTarget() {
+    if (!isTouch || W >= 500 || !activeNode) return { y: 0, k: 1 };
+    const stageTop = stage.getBoundingClientRect().top;
+    const room = window.innerHeight - tooltipH - stageTop;
+    const need = 2 * (baseR * 0.9 + 48);
+    return { y: room / 2 - H / 2, k: clamp((room - 16) / need, 0.5, 1) };
+  }
+
+  function applyFit() {
+    cy = baseCy + fit.y;
+    pr = basePr * fit.k;
+    R = baseR * fit.k;
+    portrait.style.transform = fit.y || fit.k !== 1
+      ? 'translate(-50%, calc(-50% + ' + fit.y.toFixed(1) + 'px)) scale(' + fit.k.toFixed(3) + ')'
+      : '';
   }
 
   function buildLabels() {
@@ -497,7 +521,7 @@
       b.setAttribute('aria-label', n.label + ' — ' + n.desc);
       b.addEventListener('pointerenter', () => { if (!isTouch) setActive(n); });
       b.addEventListener('pointerleave', () => { if (!isTouch && activeNode === n) setActive(null); });
-      b.addEventListener('focus', () => { lastFocusedNode = n; setActive(n); });
+      b.addEventListener('focus', () => { lastFocusedNode = n; if (!isTouch) setActive(n); });
       b.addEventListener('blur', () => { if (!isTouch && activeNode === n) setActive(null); });
       b.addEventListener('click', e => {
         e.preventDefault(); e.stopPropagation();
@@ -511,8 +535,22 @@
     NODES.forEach((n, i) => {
       const el = n.el; if (!el) return;
       const a = easeOut(clamp((appear - i * 0.12) / 0.64, 0, 1));
-      el.style.opacity = a.toFixed(3);
-      const gap = n.size + (W < 500 ? 6 : 14);
+      const dim = isTouch && activeRelated && !activeRelated.has(n.id);
+      el.style.opacity = (a * (dim ? 0.35 : 1)).toFixed(3);
+      el.classList.toggle('is-hover', activeNode === n);
+
+      // Phones: centre the label above or below its dot so it never runs off the edge
+      if (W < 500) {
+        const uy = (n.y - cy) / (Math.hypot(n.x - cx, n.y - cy) || 1);
+        if (uy < -0.35) n.above = true;
+        else if (uy > -0.25) n.above = false;
+        const lx = clamp(n.x, n.lw / 2 + 8, W - n.lw / 2 - 8);
+        const ly = n.y + (n.above ? -1 : 1) * (n.size + 4);
+        el.style.transform = 'translate3d(' + lx.toFixed(1) + 'px,' + ly.toFixed(1) + 'px,0) translate(-50%,' + (n.above ? '-100%' : '0') + ')';
+        return;
+      }
+
+      const gap = n.size + 14;
 
       // Position label away from center towards outer edges
       let side = 1;
@@ -523,18 +561,29 @@
       }
       const lx = n.x + side * gap;
       el.style.transform = 'translate3d(' + lx.toFixed(1) + 'px,' + n.y.toFixed(1) + 'px,0) translate(' + (side > 0 ? '0' : '-100%') + ',-50%)';
-      el.classList.toggle('is-hover', activeNode === n);
     });
+  }
+
+  /* The ids of a node and every node linked to it. */
+  function relatedTo(n) {
+    const idx = NODES.indexOf(n);
+    const ids = new Set([n.id]);
+    NODE_LINKS.forEach(([a, b]) => {
+      if (a === idx) ids.add(NODES[b].id);
+      if (b === idx) ids.add(NODES[a].id);
+    });
+    return ids;
   }
 
   function setActive(n) {
     if (activeNode === n) return;
     activeNode = n;
+    activeRelated = n ? relatedTo(n) : null;
     canvas.style.cursor = n && !isTouch ? 'pointer' : 'default';
     if (n) {
       ttTitle.textContent = n.title;
       ttDesc.textContent = n.desc;
-      ttCta.querySelector('span').textContent = 'Explore ' + n.label;
+      ttCta.querySelector('span').textContent = 'Open ' + n.title;
       tooltip.classList.add('on');
       tooltipW = tooltip.offsetWidth;
       tooltipH = tooltip.offsetHeight;
@@ -583,14 +632,7 @@
     if (appear <= 0.001) return;
 
     const hv = activeNode;
-    const related = hv ? new Set([hv.id]) : null;
-    if (hv) {
-      const idx = NODES.indexOf(hv);
-      NODE_LINKS.forEach(([a, b]) => {
-        if (a === idx) related.add(NODES[b].id);
-        if (b === idx) related.add(NODES[a].id);
-      });
-    }
+    const related = activeRelated;
     const nodeAlpha = (n) => { if (!related) return 1; return related.has(n.id) ? 1 : 0.22; };
 
     // Dashed orbit ring around portrait centre
@@ -690,6 +732,14 @@
     rotTarget = canParallax ? pointer.nx * 0.12 : 0;
     rotOffset += (rotTarget - rotOffset) * 0.04;
 
+    const target = fitTarget();
+    const ease = RM ? 1 : 0.12;
+    fit.y += (target.y - fit.y) * ease;
+    fit.k += (target.k - fit.k) * ease;
+    if (Math.abs(target.y - fit.y) < 0.1) fit.y = target.y;
+    if (Math.abs(target.k - fit.k) < 0.001) fit.k = target.k;
+    applyFit();
+
     if (currentRoute === 'home' && !document.hidden) {
       updateNodes(); updateParticles(); draw(); updateLabels(); updateTooltip();
     }
@@ -751,6 +801,7 @@
   }
 
   ttCta.addEventListener('click', e => { e.stopPropagation(); if (activeNode) navigate(activeNode.id); });
+  ttClose.addEventListener('click', e => { e.stopPropagation(); setActive(null); });
 
   /* ══════════════════════════════════════════════════
      WHO AM I? — RENDERING & INTERACTIONS
